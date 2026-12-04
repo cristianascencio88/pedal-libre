@@ -30,10 +30,11 @@ docker compose up -d --build  # → http://localhost:3000
 ```powershell
 cd server
 npm install
-npm run setup     # crea la tabla usuarios y los usuarios iniciales
+npm run setup     # crea las tablas y, si no hay administrador, el usuario admin
 ```
 
-`npm run setup` muestra **una sola vez** las contraseñas aleatorias de `admin` y `tecnico`. Guárdalas.
+`npm run setup` muestra **una sola vez** la contraseña temporal aleatoria de `admin`
+(línea `[admin-temporal]`). Al entrar, el sistema obliga a cambiarla.
 
 ### Encender el servidor
 
@@ -53,6 +54,19 @@ Los permisos se aplican **en la API**, no solo en el menú: un técnico que llam
 directamente a `/api/usuarios` o a `/api/ordenes/:id/aprobar` recibe 403, y
 `/api/datos` solo le entrega catálogos y órdenes abiertas (sin precios cobrados ni historial).
 La lista de módulos por rol está en `server/src/config.js` (`modulosPorRol`).
+
+## Contraseñas
+
+- **Instalación nueva:** se crea `admin` con una contraseña **aleatoria y temporal**. Con Docker aparece en
+  `docker compose logs app`; con `scripts/deploy.sh` se muestra en un recuadro al terminar.
+- **Contraseña temporal = cambio obligatorio.** Mientras no la cambie, el usuario solo ve la pantalla
+  *Cambiar contraseña*: la API responde `403 DEBE_CAMBIAR_CLAVE` a todo lo demás.
+- Son temporales: la del admin en una instalación nueva, la inicial de cada usuario creado y
+  toda contraseña restablecida por el administrador.
+- **Contraseñas de los mecánicos:** en el módulo Usuarios, el administrador genera una contraseña
+  temporal para un técnico. La anterior deja de servir y su sesión abierta queda bloqueada.
+- Cada usuario cambia la suya con el botón **Contraseña** de la barra superior.
+- Reglas: mínimo 8 caracteres, con letras y números.
 
 Si se pierde la contraseña del administrador:
 
@@ -75,6 +89,8 @@ npm run crear-usuario -- admin administrador "Administrador"
 | `GET /api/usuarios` | administrador | Lista de usuarios |
 | `POST /api/usuarios` | administrador | `{ usuario, nombre, rol, clave }` |
 | `PATCH /api/usuarios/:id` | administrador | `{ nombre?, rol?, activo?, clave? }` |
+| `POST /api/usuarios/:id/restablecer-clave` | administrador | Genera una contraseña temporal → `{ usuario, clave_temporal }` |
+| `POST /api/auth/cambiar-clave` | cualquiera | `{ clave_actual, clave_nueva }`: cambia la propia |
 | `GET /api/salud` | — | Comprueba API y base de datos |
 
 Reglas que respeta la API:
@@ -83,6 +99,17 @@ Reglas que respeta la API:
 - El stock lo descuenta el trigger `trg_detalle_stock`; la API solo verifica antes que alcance.
 - Todo el registro de una orden va en una transacción: si algo falla, no queda nada a medias.
 - Las llaves no son IDENTITY: la API calcula el siguiente id con bloqueo para evitar choques.
+
+## Pruebas
+
+```powershell
+cd server
+npm test
+```
+
+Crean una base temporal `pedal_libre_test_*` en el SQL Server configurado, la preparan con el mismo
+script del despliegue, prueban la API (contraseña aleatoria, cambio obligatorio, gestión de
+contraseñas, roles y órdenes) y la borran al final. Nunca tocan la base `pedal_libre`.
 
 ## Configuración (`server/.env`)
 
@@ -95,6 +122,7 @@ Para abrir el sistema a otros equipos del taller, pon `HOST=0.0.0.0` y entra con
 ```
 index.html              Aplicación (cuatro módulos)
 login.html              Inicio de sesión
+cambiar-clave.html      Cambio de contraseña (obligatorio si es temporal)
 css/estilos.css         Diseño
 js/api.js               Único archivo que habla con la API (fetch)
 js/comun.js             Funciones compartidas y sesión
@@ -107,13 +135,15 @@ js/login.js             Pantalla de login
 sql/00_esquema.sql      Tablas, reglas y trigger (sin datos)
 sql/01_usuarios.sql     Tabla usuarios
 sql/02_celular_bigint.sql  clientes.celular de INT a BIGINT
-sql/03_admin.sql        Usuario admin inicial
+sql/03_cambio_clave.sql Marca de contraseña temporal (debe_cambiar_clave)
 server/server.js        Servidor web + API
 server/src/config.js    Configuración y módulos por rol
 server/src/db.js        Conexión a SQL Server
 server/src/seguridad.js Contraseñas (scrypt), sesión (JWT) y roles
 server/src/rutas/       auth, datos, ordenes, usuarios
 server/scripts/         setup y crear-usuario
+server/test/            Pruebas (npm test)
+scripts/deploy.sh       Despliegue en Ubuntu/AWS; muestra la contraseña temporal del admin
 iniciar-servidor.bat    Enciende todo con doble clic
 Dockerfile              Imagen de la aplicación
 docker-compose.yml      SQL Server + aplicación

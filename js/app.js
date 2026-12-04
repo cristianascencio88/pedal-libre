@@ -52,6 +52,12 @@ async function arrancar() {
     return mostrarFalla(error);
   }
 
+  // Con contraseña temporal no se entra a ningún módulo
+  if (sesion.debe_cambiar_clave) {
+    location.replace('cambiar-clave.html');
+    return;
+  }
+
   pintarSesion();
 
   try {

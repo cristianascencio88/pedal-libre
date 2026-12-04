@@ -3,8 +3,8 @@
 # Pedal Libre: instala todo y levanta la app con un solo comando.
 #
 # Sirve en tu VM de Ubuntu o en un servidor de AWS (Ubuntu, x86_64).
-#   bash scripts/desplegar.sh          # dentro del repo: usa la rama actual
-#   bash scripts/desplegar.sh uat      # usa otra rama
+#   bash scripts/deploy.sh          # dentro del repo: usa la rama actual
+#   bash scripts/deploy.sh uat      # usa otra rama
 #
 # Qué hace:
 #   1. Instala Git, Docker y Docker Compose si faltan
@@ -12,6 +12,8 @@
 #   3. Crea el archivo .env con claves aleatorias (solo la primera vez)
 #   4. Construye y levanta los contenedores
 #   5. Espera a que la app responda y muestra la dirección
+#   6. Si es una instalación nueva, muestra la contraseña temporal de "admin"
+#      (el sistema obliga a cambiarla en el primer login)
 #
 # Se puede correr las veces que quieras: lo que ya está hecho, lo salta.
 # =====================================================================
@@ -119,6 +121,8 @@ PUERTO="$(grep -E '^PUERTO=' .env | cut -d= -f2 | tr -d '[:space:]' || true)"
 PUERTO="${PUERTO:-3000}"
 
 # ---------- 4. Contenedores ----------
+# Momento de inicio: luego solo se leen los registros de este despliegue
+INICIO_DESPLIEGUE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 paso "Construyendo y levantando los contenedores (la primera vez tarda varios minutos)"
 $DOCKER compose up -d --build
 
@@ -146,3 +150,27 @@ echo "  En AWS:           http://IP_PUBLICA_DE_LA_INSTANCIA:${PUERTO}"
 echo
 echo "  Ver logs:  cd $DIR && docker compose logs -f app"
 echo "  Apagar:    cd $DIR && docker compose down"
+
+# ---------- 6. Contraseña temporal del admin ----------
+# En una instalación nueva la app crea "admin" con una contraseña aleatoria y
+# la escribe en su registro como "[admin-temporal] usuario=admin clave=...".
+# Solo se leen los registros de este despliegue para no mostrar una clave vieja.
+CLAVE_ADMIN="$($DOCKER compose logs --no-color --no-log-prefix --since "$INICIO_DESPLIEGUE" app 2>/dev/null \
+  | sed -n 's/.*\[admin-temporal\] usuario=admin clave=\([A-Za-z0-9]*\).*/\1/p' | tail -n 1)"
+
+echo
+if [ -n "$CLAVE_ADMIN" ]; then
+  printf '\033[1;33m╔══════════════════════════════════════════════════════════╗\033[0m\n'
+  printf '\033[1;33m║\033[0m  \033[1mINSTALACIÓN NUEVA · acceso del administrador\033[0m            \033[1;33m║\033[0m\n'
+  printf '\033[1;33m║\033[0m                                                          \033[1;33m║\033[0m\n'
+  printf '\033[1;33m║\033[0m    Usuario:              \033[1madmin\033[0m                           \033[1;33m║\033[0m\n'
+  printf '\033[1;33m║\033[0m    Contraseña temporal:  \033[1;32m%-30s\033[0m  \033[1;33m║\033[0m\n' "$CLAVE_ADMIN"
+  printf '\033[1;33m║\033[0m                                                          \033[1;33m║\033[0m\n'
+  printf '\033[1;33m║\033[0m  Al entrar, el sistema te pedirá cambiarla.              \033[1;33m║\033[0m\n'
+  printf '\033[1;33m║\033[0m  Guárdala ahora: no se vuelve a mostrar.                 \033[1;33m║\033[0m\n'
+  printf '\033[1;33m╚══════════════════════════════════════════════════════════╝\033[0m\n'
+else
+  ok "El usuario admin ya existía: entra con su contraseña actual."
+  echo "  ¿La olvidaste?  cd $DIR && docker compose exec app node scripts/crear-usuario.js admin administrador \"Administrador\""
+  echo "                  (genera una contraseña temporal nueva)"
+fi

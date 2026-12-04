@@ -1,5 +1,6 @@
 // Módulo 4: usuarios del sistema (solo administrador).
-// Crear usuarios, cambiar rol, activar o desactivar y poner contraseña nueva.
+// Crear usuarios, cambiar rol, activar o desactivar y restablecer contraseñas.
+// Toda contraseña que pone el administrador es temporal: la persona la cambia al entrar.
 
 const Usuarios = (() => {
   const $ = id => document.getElementById(id);
@@ -9,10 +10,25 @@ const Usuarios = (() => {
 
   function iniciar() {
     $('form-usuario').addEventListener('submit', crear);
+    $('form-mecanicos').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = Number($('m-tecnico').value);
+      if (!id) return avisar('Elige un técnico.', 'error');
+      restablecer(id);
+    });
     $('u-lista').addEventListener('click', accion);
     $('u-lista').addEventListener('change', e => {
       const lista = e.target.closest('[data-rol]');
       if (lista) actualizar(Number(lista.dataset.rol), { rol: lista.value }, 'Rol actualizado.');
+    });
+    $('u-temporal-cerrar').addEventListener('click', ocultarTemporal);
+    $('u-temporal-copiar').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText($('u-temporal-clave').textContent);
+        avisar('Contraseña copiada.');
+      } catch {
+        avisar('No se pudo copiar: selecciónala y cópiala a mano.', 'error');
+      }
     });
   }
 
@@ -20,6 +36,7 @@ const Usuarios = (() => {
     try {
       usuarios = await Api.listarUsuarios();
       pintar();
+      llenarTecnicos();
     } catch (error) {
       avisar(error.message, 'error');
     }
@@ -27,7 +44,7 @@ const Usuarios = (() => {
 
   function pintar() {
     if (!usuarios.length) {
-      $('u-lista').innerHTML = '<tr class="vacio"><td colspan="6">No hay usuarios.</td></tr>';
+      $('u-lista').innerHTML = '<tr class="vacio"><td colspan="7">No hay usuarios.</td></tr>';
       return;
     }
     $('u-lista').innerHTML = usuarios.map(u => {
@@ -38,26 +55,38 @@ const Usuarios = (() => {
         <td><strong>${esc(u.usuario)}</strong>${yo ? ' <span class="suave">(tú)</span>' : ''}</td>
         <td>${esc(u.nombre)}</td>
         <td><select class="mini" data-rol="${u.id_usuario}" ${yo ? 'disabled' : ''} aria-label="Rol de ${esc(u.usuario)}">${opciones}</select></td>
+        <td>${u.debe_cambiar_clave ? '<span class="insignia diagnostico">Temporal</span>' : '<span class="suave">Propia</span>'}</td>
         <td class="suave">${u.ultimo_acceso ? esc(u.ultimo_acceso) : 'Nunca'}</td>
         <td>${u.activo ? '<span class="insignia entregada">Activo</span>' : '<span class="insignia">Inactivo</span>'}</td>
         <td class="num">
-          <button type="button" class="btn enlace" data-clave="${u.id_usuario}">Contraseña</button>
-          ${yo ? '' : `<button type="button" class="btn enlace" data-activo="${u.id_usuario}">${u.activo ? 'Desactivar' : 'Activar'}</button>`}
+          ${yo
+            ? '<a class="btn enlace" href="cambiar-clave.html">Cambiar mi contraseña</a>'
+            : `<button type="button" class="btn enlace" data-restablecer="${u.id_usuario}">Restablecer contraseña</button>
+               <button type="button" class="btn enlace" data-activo="${u.id_usuario}">${u.activo ? 'Desactivar' : 'Activar'}</button>`}
         </td>
       </tr>`;
     }).join('');
   }
 
-  async function accion(e) {
-    const botonClave = e.target.closest('[data-clave]');
+  // Lista de técnicos (mecánicos) para la tarjeta de contraseñas
+  function llenarTecnicos() {
+    const tecnicos = usuarios.filter(u => u.rol === 'tecnico');
+    const lista = $('m-tecnico');
+    const valor = lista.value;
+    lista.innerHTML = tecnicos.length
+      ? '<option value="">Elige un técnico…</option>' + tecnicos.map(u =>
+          `<option value="${u.id_usuario}">${esc(u.nombre)} · ${esc(u.usuario)}${u.activo ? '' : ' (inactivo)'}</option>`).join('')
+      : '<option value="">No hay técnicos todavía</option>';
+    lista.value = valor;
+    if (lista.value !== valor) lista.value = '';
+    $('m-restablecer').disabled = !tecnicos.length;
+  }
+
+  function accion(e) {
+    const botonRestablecer = e.target.closest('[data-restablecer]');
     const botonActivo = e.target.closest('[data-activo]');
 
-    if (botonClave) {
-      const u = usuarios.find(x => x.id_usuario === Number(botonClave.dataset.clave));
-      const clave = prompt(`Nueva contraseña para ${u.usuario} (mínimo 8 caracteres):`);
-      if (clave === null) return;
-      actualizar(u.id_usuario, { clave }, 'Contraseña cambiada.');
-    }
+    if (botonRestablecer) restablecer(Number(botonRestablecer.dataset.restablecer));
 
     if (botonActivo) {
       const u = usuarios.find(x => x.id_usuario === Number(botonActivo.dataset.activo));
@@ -65,6 +94,29 @@ const Usuarios = (() => {
       if (!activar && !confirm(`¿Desactivar a ${u.usuario}? Ya no podrá entrar.`)) return;
       actualizar(u.id_usuario, { activo: activar }, activar ? 'Usuario activado.' : 'Usuario desactivado.');
     }
+  }
+
+  // El servidor genera la contraseña temporal; aquí solo se muestra una vez
+  async function restablecer(id) {
+    const u = usuarios.find(x => x.id_usuario === id);
+    if (!u) return;
+    if (!confirm(`¿Generar una contraseña temporal para ${u.usuario}? La actual dejará de funcionar.`)) return;
+    try {
+      const respuesta = await Api.restablecerClave(id);
+      $('u-temporal-usuario').textContent = respuesta.usuario;
+      $('u-temporal-clave').textContent = respuesta.clave_temporal;
+      $('u-temporal').hidden = false;
+      $('u-temporal').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      $('m-tecnico').value = '';
+    } catch (error) {
+      avisar(error.message, 'error');
+    }
+    mostrar();
+  }
+
+  function ocultarTemporal() {
+    $('u-temporal').hidden = true;
+    $('u-temporal-clave').textContent = '';
   }
 
   async function actualizar(id, cambios, mensaje) {
@@ -94,7 +146,7 @@ const Usuarios = (() => {
     try {
       await Api.crearUsuario(datos);
       $('form-usuario').reset();
-      avisar(`Usuario ${datos.usuario} creado.`);
+      avisar(`Usuario ${datos.usuario} creado. Deberá cambiar la contraseña al entrar.`);
       mostrar();
     } catch (error) {
       caja.innerHTML = `<ul>${(error.errores || [error.message]).map(m => `<li>${esc(m)}</li>`).join('')}</ul>`;

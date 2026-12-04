@@ -96,4 +96,4 @@ async function cerrar() {
   }
 }
 
-module.exports = { sql, obtenerPool, consultar, enTransaccion, cerrar, crearBaseSiFalta, usaLoginSql };
+module.exports = { sql, configuracion, obtenerPool, consultar, enTransaccion, cerrar, crearBaseSiFalta, usaLoginSql };

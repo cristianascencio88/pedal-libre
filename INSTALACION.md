@@ -43,7 +43,7 @@ docker compose version
 
 ```powershell
 cd $HOME\Documents
-git clone --branch dev <URL_DEL_REPOSITORIO> pedal-libre
+git clone --branch dev https://github.com/cristianascencio88/pedal-libre.git pedal-libre
 cd pedal-libre
 ```
 
@@ -91,7 +91,12 @@ Debes ver algo así:
 [ok] 00_esquema.sql
 [ok] 01_usuarios.sql
 [ok] 02_celular_bigint.sql
-[ok] 03_admin.sql
+[ok] 03_cambio_clave.sql
+
+[admin] Instalación nueva: se creó el usuario "admin".
+[admin-temporal] usuario=admin clave=Xy7kP2mQa9Rt
+[admin] Es una contraseña TEMPORAL: el sistema pedirá cambiarla en el primer login.
+
 [ok] Conectado a SQL Server: db / pedal_libre (login SQL)
 [ok] Pedal Libre en http://localhost:3000
 ```
@@ -101,9 +106,17 @@ Debes ver algo así:
 Abre **http://localhost:3000**
 
 - Usuario: **`admin`**
-- Contraseña: la misma del administrador de la instalación original (pídesela al responsable del sistema).
+- Contraseña: la **temporal aleatoria** que generó esta instalación. Está en la línea
+  `[admin-temporal]` del registro de la app (paso 4):
 
-Cámbiala desde el módulo **Usuarios** si este equipo lo va a usar otra persona.
+  ```powershell
+  docker compose logs app | Select-String admin-temporal
+  ```
+
+  Si desplegaste con `scripts/deploy.sh` (Ubuntu / AWS), el script la muestra en un recuadro al terminar.
+
+Al entrar, el sistema **obliga a cambiarla** antes de mostrar cualquier módulo.
+Cada instalación nueva genera una contraseña distinta; volver a desplegar sobre la misma base **no** la cambia.
 
 ## 6. Cargar los datos iniciales
 
@@ -133,7 +146,8 @@ INSERT INTO items_servicio (id_item, nombre, referencia, descripcion, cantidad_s
 
 (`cantidad_stock` va en `NULL` para la mano de obra.)
 
-Luego crea los usuarios técnicos desde el módulo **Usuarios**.
+Luego crea los usuarios técnicos desde el módulo **Usuarios**. Su contraseña inicial es temporal:
+cada técnico la cambia en su primer login.
 
 ## 7. Uso diario
 
@@ -165,5 +179,6 @@ docker cp pedal-libre-db:/var/opt/mssql/backup/pedal_libre.bak .
 | `Falta MSSQL_SA_PASSWORD en .env` | No creaste el `.env` (paso 3). |
 | `pedal-libre-db` se reinicia sin parar | La clave de `sa` no cumple la complejidad, o hay menos de 2 GB de RAM. Revisa `docker compose logs db`. |
 | `port is already allocated` en el 3000 | Cambia `PUERTO=3001` en `.env` y entra por http://localhost:3001 |
-| Se olvidó la contraseña de `admin` | `docker compose exec app node scripts/crear-usuario.js admin administrador "Administrador" "NuevaClave123"` |
+| Se olvidó la contraseña de `admin` | `docker compose exec app node scripts/crear-usuario.js admin administrador "Administrador"` → muestra una contraseña temporal nueva que deberá cambiar al entrar. |
+| Un mecánico olvidó su contraseña | Módulo **Usuarios** → *Contraseñas de los mecánicos* → *Generar contraseña temporal*. |
 | Abrir desde otros equipos de la red | Entra con `http://<IP-de-este-equipo>:3000` y permite el puerto 3000 en el firewall de Windows. |

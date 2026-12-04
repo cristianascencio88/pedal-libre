@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pedal Libre · Cambiar contraseña</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body class="pagina-login">
+
+  <main class="login">
+    <div class="login-marca">
+      <svg width="42" height="28" viewBox="0 0 30 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="6" cy="14" r="5"/><circle cx="24" cy="14" r="5"/>
+        <path d="M6 14l5-9h8l5 9M11 5l4 9h-9M17 2h4"/>
+      </svg>
+      <span>Pedal Libre</span>
+    </div>
+
+    <form id="form-clave" class="tarjeta" novalidate>
+      <h1>Cambiar contraseña</h1>
+      <p id="c-explicacion" class="suave">Hola, <strong id="c-nombre"></strong>. Elige una contraseña nueva.</p>
+
+      <div id="c-obligatorio" class="alerta aviso-clave" hidden>
+        Tu contraseña es <strong>temporal</strong>. Debes cambiarla para poder usar el sistema.
+      </div>
+      <div id="c-error" class="alerta error" role="alert" hidden></div>
+
+      <label>Contraseña actual
+        <input id="c-actual" type="password" autocomplete="current-password" required autofocus>
+      </label>
+      <label>Contraseña nueva
+        <input id="c-nueva" type="password" autocomplete="new-password" required>
+      </label>
+      <p class="ayuda">Mínimo 8 caracteres, con letras y números.</p>
+      <label>Repite la contraseña nueva
+        <input id="c-repetir" type="password" autocomplete="new-password" required>
+      </label>
+
+      <button type="submit" id="c-guardar" class="btn primario ancho">Guardar contraseña</button>
+      <div class="login-pie">
+        <a id="c-volver" href="./" hidden>Volver</a>
+        <button type="button" id="c-salir" class="btn enlace">Salir</button>
+      </div>
+    </form>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/cambiar-clave.js"></script>
+</body>
+</html>

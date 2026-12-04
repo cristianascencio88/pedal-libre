@@ -20,7 +20,7 @@ router.post('/login', async (req, res) => {
   if (!usuario || !clave) throw new seg.ErrorApi(400, 'Escribe tu usuario y tu contraseña.');
 
   const { recordset } = await consultar(
-    'SELECT id_usuario, usuario, nombre, rol, clave_hash, activo FROM usuarios WHERE usuario = @usuario',
+    'SELECT id_usuario, usuario, nombre, rol, clave_hash, activo, debe_cambiar_clave FROM usuarios WHERE usuario = @usuario',
     { usuario: [sql.VarChar(30), usuario.slice(0, 30)] }
   );
   const encontrado = recordset[0];
@@ -46,6 +46,30 @@ router.post('/logout', (req, res) => {
 
 router.get('/yo', seg.requiereSesion, (req, res) => {
   res.json(req.usuario);
+});
+
+// POST /api/auth/cambiar-clave  { clave_actual, clave_nueva }
+// Cualquier usuario cambia SU contraseña. Es lo único que puede hacer
+// quien tiene una contraseña temporal.
+router.post('/cambiar-clave', seg.requiereSesion, async (req, res) => {
+  const actual = String(req.body?.clave_actual ?? '');
+  const nueva = req.body?.clave_nueva;
+
+  const { recordset } = await consultar('SELECT clave_hash FROM usuarios WHERE id_usuario = @id',
+    { id: [sql.Int, req.usuario.id_usuario] });
+  if (!recordset.length || !(await seg.verificarClave(actual, recordset[0].clave_hash))) {
+    throw new seg.ErrorApi(400, 'La contraseña actual no es correcta.');
+  }
+
+  const error = seg.validarClaveNueva(nueva);
+  if (error) throw new seg.ErrorApi(400, error);
+  if (nueva === actual) throw new seg.ErrorApi(400, 'La contraseña nueva debe ser distinta de la actual.');
+
+  await consultar(
+    'UPDATE usuarios SET clave_hash = @hash, debe_cambiar_clave = 0 WHERE id_usuario = @id',
+    { id: [sql.Int, req.usuario.id_usuario], hash: [sql.VarChar(200), await seg.hashClave(nueva)] });
+
+  res.json(seg.datosPublicos({ ...req.usuario, debe_cambiar_clave: false }));
 });
 
 module.exports = router;

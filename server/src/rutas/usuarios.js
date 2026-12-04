@@ -2,15 +2,19 @@
 // GET   /api/usuarios
 // POST  /api/usuarios        { usuario, nombre, rol, clave }
 // PATCH /api/usuarios/:id    { nombre?, rol?, activo?, clave? }
+// POST  /api/usuarios/:id/restablecer-clave  → { clave_temporal }
+//
+// Toda contraseña que pone el administrador es TEMPORAL: el usuario
+// debe cambiarla en su siguiente login (debe_cambiar_clave = 1).
 const express = require('express');
 const { sql, consultar } = require('../db');
-const { ErrorApi, hashClave, validarClaveNueva } = require('../seguridad');
+const { ErrorApi, hashClave, validarClaveNueva, generarClaveTemporal } = require('../seguridad');
 const { modulosPorRol } = require('../config');
 
 const router = express.Router();
 const ROLES = Object.keys(modulosPorRol);
 
-const COLUMNAS = `id_usuario, usuario, nombre, rol, activo,
+const COLUMNAS = `id_usuario, usuario, nombre, rol, activo, debe_cambiar_clave,
   CONVERT(VARCHAR(16), creado_en, 120)     AS creado_en,
   CONVERT(VARCHAR(16), ultimo_acceso, 120) AS ultimo_acceso`;
 
@@ -38,9 +42,9 @@ router.post('/', async (req, res) => {
   if (existe.length) throw new ErrorApi(409, 'Ya existe un usuario con ese nombre.');
 
   const { recordset } = await consultar(
-    `INSERT INTO usuarios (usuario, nombre, rol, clave_hash)
+    `INSERT INTO usuarios (usuario, nombre, rol, clave_hash, debe_cambiar_clave)
      OUTPUT inserted.id_usuario
-     VALUES (@usuario, @nombre, @rol, @hash)`,
+     VALUES (@usuario, @nombre, @rol, @hash, 1)`,
     {
       usuario: [sql.VarChar(30), usuario],
       nombre: [sql.VarChar(100), nombre],
@@ -83,9 +87,10 @@ router.patch('/:id', async (req, res) => {
   }
   if (cuerpo.clave !== undefined) {
     const errorClave = validarClaveNueva(cuerpo.clave);
-    if (errorClave) errores.push(errorClave);
+    if (esUnoMismo) errores.push('Tu propia contraseña cámbiala con "Cambiar mi contraseña".');
+    else if (errorClave) errores.push(errorClave);
     else {
-      cambios.push('clave_hash = @hash');
+      cambios.push('clave_hash = @hash', 'debe_cambiar_clave = 1');
       parametros.hash = [sql.VarChar(200), await hashClave(cuerpo.clave)];
     }
   }
@@ -98,6 +103,26 @@ router.patch('/:id', async (req, res) => {
 
   const { recordset } = await consultar(`SELECT ${COLUMNAS} FROM usuarios WHERE id_usuario = @id`, { id: [sql.Int, id] });
   res.json(recordset[0]);
+});
+
+// El sistema genera una contraseña temporal aleatoria y la devuelve UNA vez
+// para que el administrador se la entregue al usuario (p. ej. a un mecánico).
+router.post('/:id/restablecer-clave', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) throw new ErrorApi(400, 'Usuario inválido.');
+  if (id === req.usuario.id_usuario) {
+    throw new ErrorApi(400, 'Tu propia contraseña cámbiala con "Cambiar mi contraseña".');
+  }
+
+  const clave = generarClaveTemporal();
+  const { recordset } = await consultar(
+    `UPDATE usuarios SET clave_hash = @hash, debe_cambiar_clave = 1
+     OUTPUT inserted.usuario
+     WHERE id_usuario = @id`,
+    { id: [sql.Int, id], hash: [sql.VarChar(200), await hashClave(clave)] });
+  if (!recordset.length) throw new ErrorApi(404, 'El usuario no existe.');
+
+  res.json({ usuario: recordset[0].usuario, clave_temporal: clave });
 });
 
 module.exports = router;

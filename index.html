@@ -26,6 +26,7 @@
       </nav>
       <div class="sesion" id="sesion" hidden>
         <span class="sesion-nombre"><span id="sesion-nombre"></span> <span id="sesion-rol" class="sesion-rol"></span></span>
+        <a href="cambiar-clave.html" class="btn salir">Contraseña</a>
         <button type="button" id="btn-salir" class="btn salir">Salir</button>
       </div>
     </div>
@@ -210,14 +211,37 @@ WHERE o.fecha_aprobacion IS NULL
         <p>Quién entra al sistema y qué puede hacer. El técnico solo registra órdenes.</p>
       </div>
 
+      <!-- Contraseña temporal recién generada: se muestra una sola vez -->
+      <div id="u-temporal" class="alerta clave-temporal" role="status" hidden>
+        <div>
+          <strong>Contraseña temporal de <span id="u-temporal-usuario"></span>:</strong>
+          <code id="u-temporal-clave"></code>
+          <button type="button" id="u-temporal-copiar" class="btn secundario mini-btn">Copiar</button>
+        </div>
+        <p>Entrégasela a la persona. Solo se muestra ahora y deberá cambiarla al entrar.</p>
+        <button type="button" id="u-temporal-cerrar" class="btn icono" aria-label="Cerrar">✕</button>
+      </div>
+
       <div class="grid-usuarios">
         <article class="tarjeta">
           <h2>Usuarios del sistema</h2>
           <table class="tabla">
-            <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Último acceso</th><th>Estado</th><th></th></tr></thead>
+            <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Contraseña</th><th>Último acceso</th><th>Estado</th><th></th></tr></thead>
             <tbody id="u-lista"></tbody>
           </table>
         </article>
+
+        <div>
+        <form id="form-mecanicos" class="tarjeta" novalidate>
+          <h2>Contraseñas de los mecánicos</h2>
+          <p class="ayuda">Si un técnico olvidó su contraseña, genera una temporal. La anterior deja de servir de inmediato.</p>
+          <label>Técnico
+            <select id="m-tecnico"></select>
+          </label>
+          <div class="acciones">
+            <button type="submit" id="m-restablecer" class="btn primario">Generar contraseña temporal</button>
+          </div>
+        </form>
 
         <form id="form-usuario" class="tarjeta" novalidate>
           <h2>Nuevo usuario</h2>
@@ -232,11 +256,13 @@ WHERE o.fecha_aprobacion IS NULL
               <option value="administrador">Administrador · todos los módulos</option>
             </select>
           </label>
-          <label>Contraseña <input id="u-clave" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>
+          <label>Contraseña inicial <input id="u-clave" type="password" autocomplete="new-password" placeholder="Mínimo 8, con letras y números"></label>
+          <p class="ayuda">Es temporal: la persona deberá cambiarla en su primer login.</p>
           <div class="acciones">
             <button type="submit" id="u-crear" class="btn primario">Crear usuario</button>
           </div>
         </form>
+        </div>
       </div>
     </section>
 

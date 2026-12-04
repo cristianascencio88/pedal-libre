@@ -33,6 +33,10 @@ const Api = (() => {
       if (respuesta.status === 401 && !location.pathname.endsWith('login.html')) {
         location.href = 'login.html';
       }
+      // Contraseña temporal: hay que cambiarla antes de usar el sistema
+      if (datos.codigo === 'DEBE_CAMBIAR_CLAVE' && !location.pathname.endsWith('cambiar-clave.html')) {
+        location.href = 'cambiar-clave.html';
+      }
       const error = new Error(errores.join(' '));
       error.errores = errores;
       error.estado = respuesta.status;
@@ -47,8 +51,10 @@ const Api = (() => {
     login: (usuario, clave) => pedir('POST', '/auth/login', { usuario, clave }),
     // POST /api/auth/logout
     logout: () => pedir('POST', '/auth/logout'),
-    // GET /api/auth/yo  → { usuario, nombre, rol, modulos }
+    // GET /api/auth/yo  → { usuario, nombre, rol, modulos, debe_cambiar_clave }
     yo: () => pedir('GET', '/auth/yo'),
+    // POST /api/auth/cambiar-clave (la propia contraseña)
+    cambiarClave: (clave_actual, clave_nueva) => pedir('POST', '/auth/cambiar-clave', { clave_actual, clave_nueva }),
 
     // ----- Taller -----
     // GET /api/datos (el técnico recibe solo catálogos y órdenes abiertas)
@@ -67,6 +73,8 @@ const Api = (() => {
     // ----- Usuarios (solo administrador) -----
     listarUsuarios: () => pedir('GET', '/usuarios'),
     crearUsuario: datos => pedir('POST', '/usuarios', datos),
-    actualizarUsuario: (id, cambios) => pedir('PATCH', `/usuarios/${id}`, cambios)
+    actualizarUsuario: (id, cambios) => pedir('PATCH', `/usuarios/${id}`, cambios),
+    // POST /api/usuarios/:id/restablecer-clave → { usuario, clave_temporal }
+    restablecerClave: id => pedir('POST', `/usuarios/${id}/restablecer-clave`)
   };
 })();

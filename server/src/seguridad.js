@@ -43,7 +43,20 @@ async function verificarClave(clave, guardado) {
 function validarClaveNueva(clave) {
   if (typeof clave !== 'string' || clave.length < 8) return 'La contraseña debe tener al menos 8 caracteres.';
   if (clave.length > 100) return 'La contraseña es demasiado larga.';
+  if (!/[A-Za-z]/.test(clave) || !/\d/.test(clave)) return 'La contraseña debe tener letras y números.';
   return null;
+}
+
+// Contraseña temporal: 12 caracteres sin los que se confunden (0/O, 1/l/I).
+// Siempre lleva letras y números, así cumple validarClaveNueva.
+function generarClaveTemporal() {
+  const letras = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
+  const numeros = '23456789';
+  const todos = letras + numeros;
+  for (;;) {
+    const clave = Array.from(crypto.randomBytes(12), b => todos[b % todos.length]).join('');
+    if (/[A-Za-z]/.test(clave) && /\d/.test(clave)) return clave;
+  }
 }
 
 // ---------- Sesión en cookie httpOnly ----------
@@ -69,7 +82,9 @@ function datosPublicos(u) {
     usuario: u.usuario,
     nombre: u.nombre,
     rol: u.rol,
-    modulos: config.modulosPorRol[u.rol] || []
+    debe_cambiar_clave: Boolean(u.debe_cambiar_clave),
+    // Con contraseña temporal no se ve ningún módulo hasta cambiarla
+    modulos: u.debe_cambiar_clave ? [] : (config.modulosPorRol[u.rol] || [])
   };
 }
 
@@ -88,7 +103,7 @@ async function requiereSesion(req, res, next) {
   }
 
   const { recordset } = await consultar(
-    'SELECT id_usuario, usuario, nombre, rol, activo FROM usuarios WHERE id_usuario = @id',
+    'SELECT id_usuario, usuario, nombre, rol, activo, debe_cambiar_clave FROM usuarios WHERE id_usuario = @id',
     { id: [sql.Int, Number(datos.sub)] }
   );
   const usuario = recordset[0];
@@ -98,6 +113,17 @@ async function requiereSesion(req, res, next) {
   }
 
   req.usuario = datosPublicos(usuario);
+  next();
+}
+
+// Con contraseña temporal solo se puede cambiar la contraseña o salir.
+// El front reconoce el código y lleva a la pantalla de cambio.
+function requiereClaveAlDia(req, res, next) {
+  if (req.usuario.debe_cambiar_clave) {
+    const error = new ErrorApi(403, 'Debes cambiar tu contraseña temporal antes de continuar.');
+    error.codigo = 'DEBE_CAMBIAR_CLAVE';
+    throw error;
+  }
   next();
 }
 
@@ -141,6 +167,8 @@ module.exports = {
   hashClave,
   verificarClave,
   validarClaveNueva,
+  generarClaveTemporal,
+  requiereClaveAlDia,
   abrirSesion,
   cerrarSesion,
   datosPublicos,

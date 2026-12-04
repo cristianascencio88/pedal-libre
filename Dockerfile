@@ -13,7 +13,7 @@ COPY server/package.json server/package-lock.json server/
 RUN cd server && npm ci --omit=dev --omit=optional --ignore-scripts && npm cache clean --force
 
 # Código: front, scripts SQL y servidor
-COPY index.html login.html ./
+COPY *.html ./
 COPY css css
 COPY js js
 COPY sql sql

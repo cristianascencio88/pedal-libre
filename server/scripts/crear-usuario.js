@@ -5,9 +5,9 @@
 //
 // Si no das la contraseña se genera una aleatoria y se muestra.
 // Si el usuario ya existe, se actualizan su nombre, rol y contraseña, y queda activo.
-const crypto = require('crypto');
+// La contraseña queda TEMPORAL: el sistema pedirá cambiarla en el siguiente login.
 const db = require('../src/db');
-const { hashClave, validarClaveNueva } = require('../src/seguridad');
+const { hashClave, validarClaveNueva, generarClaveTemporal } = require('../src/seguridad');
 const { modulosPorRol } = require('../src/config');
 
 async function principal() {
@@ -20,7 +20,7 @@ async function principal() {
     return;
   }
 
-  const clave = claveArg || crypto.randomBytes(9).toString('base64url');
+  const clave = claveArg || generarClaveTemporal();
   const error = validarClaveNueva(clave);
   if (error) {
     console.log(error);
@@ -35,17 +35,18 @@ async function principal() {
     hash: [db.sql.VarChar(200), await hashClave(clave)]
   };
   const { rowsAffected } = await db.consultar(
-    'UPDATE usuarios SET nombre = @nombre, rol = @rol, clave_hash = @hash, activo = 1 WHERE usuario = @usuario',
+    'UPDATE usuarios SET nombre = @nombre, rol = @rol, clave_hash = @hash, activo = 1, debe_cambiar_clave = 1 WHERE usuario = @usuario',
     parametros);
 
   if (rowsAffected[0]) {
     console.log(`[ok] Usuario "${usuario}" actualizado.`);
   } else {
     await db.consultar(
-      'INSERT INTO usuarios (usuario, nombre, rol, clave_hash) VALUES (@usuario, @nombre, @rol, @hash)', parametros);
+      'INSERT INTO usuarios (usuario, nombre, rol, clave_hash, debe_cambiar_clave) VALUES (@usuario, @nombre, @rol, @hash, 1)', parametros);
     console.log(`[ok] Usuario "${usuario}" creado como ${rol}.`);
   }
-  if (!claveArg) console.log(`     Contraseña: ${clave}`);
+  if (!claveArg) console.log(`     Contraseña temporal: ${clave}`);
+  console.log('     Deberá cambiarla en el siguiente login.');
 }
 
 principal()

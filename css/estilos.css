@@ -200,6 +200,14 @@ select.mini { margin: 0; padding: 4px 8px; width: auto; font-size: 13px; }
 tr.inactivo td { color: var(--suave); }
 .insignia:not(.diagnostico):not(.reparacion):not(.entregada) { background: #eceae6; color: var(--suave); }
 .tabla .btn.enlace { margin-left: 10px; font-size: 13px; }
+.clave-temporal { position: relative; background: var(--diag-fondo); color: var(--diag-texto); border: 1px solid #f0d58a; padding-right: 48px; }
+.clave-temporal p { margin: 6px 0 0; font-size: 13px; }
+.clave-temporal code { font-size: 18px; font-weight: 800; letter-spacing: .06em; background: #fff; color: var(--texto); padding: 2px 10px; border-radius: 6px; margin: 0 8px; user-select: all; }
+.clave-temporal .btn.icono { position: absolute; top: 10px; right: 10px; }
+.btn.mini-btn { padding: 3px 10px; font-size: 13px; }
+a.btn.salir { text-decoration: none; display: inline-block; }
+.aviso-clave { background: var(--diag-fondo); color: var(--diag-texto); border: 1px solid #f0d58a; }
+.login-pie { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 14px; }
 
 /* ===== Pie ===== */
 .pie { max-width: 1200px; margin: 0 auto; padding: 0 24px 32px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--suave); font-size: 13px; }

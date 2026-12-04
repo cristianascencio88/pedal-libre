@@ -3,7 +3,9 @@
   const $ = id => document.getElementById(id);
 
   // Si ya hay sesión abierta, entra directo
-  Api.yo().then(() => location.replace('./')).catch(() => {});
+  Api.yo()
+    .then(s => location.replace(s.debe_cambiar_clave ? 'cambiar-clave.html' : './'))
+    .catch(() => {});
 
   $('form-login').addEventListener('submit', async e => {
     e.preventDefault();
@@ -22,8 +24,9 @@
     boton.disabled = true;
     boton.textContent = 'Entrando…';
     try {
-      await Api.login(usuario, clave);
-      location.replace('./');
+      const sesion = await Api.login(usuario, clave);
+      // Con contraseña temporal, primero hay que cambiarla
+      location.replace(sesion.debe_cambiar_clave ? 'cambiar-clave.html' : './');
     } catch (error) {
       caja.textContent = error.message;
       caja.hidden = false;
