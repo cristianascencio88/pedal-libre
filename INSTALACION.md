@@ -1,0 +1,169 @@
+# Instalar Pedal Libre en otra máquina (Docker)
+
+Esta guía deja el sistema funcionando en un equipo nuevo con **dos contenedores**:
+
+| Contenedor | Qué es |
+|---|---|
+| `pedal-libre-db` | SQL Server 2025 Express con la base `pedal_libre` |
+| `pedal-libre-app` | La aplicación (pantallas + API) en http://localhost:3000 |
+
+La base de datos arranca **vacía**: tiene todas las tablas, reglas y el trigger de stock,
+pero sin clientes, mecánicos, repuestos ni órdenes. El único usuario es **`admin`**.
+
+---
+
+## 1. Requisitos
+
+- Windows 10/11 (64 bits), macOS o Linux.
+- Mínimo **4 GB de RAM** libres (SQL Server pide 2 GB).
+- **Git** y **Docker Desktop**.
+
+En Windows, desde PowerShell **como administrador**:
+
+```powershell
+winget install Git.Git
+winget install Docker.DockerDesktop
+wsl --install --no-distribution
+```
+
+**Reinicia Windows**, abre Docker Desktop y espera a que diga *Engine running*.
+
+Comprueba en una terminal nueva:
+
+```powershell
+git --version
+docker --version
+docker compose version
+```
+
+> Si Docker dice que la virtualización está desactivada, actívala en la BIOS/UEFI
+> (opción *SVM* en AMD o *Intel VT-x* en Intel).
+
+## 2. Clonar el repositorio (rama `dev`)
+
+```powershell
+cd $HOME\Documents
+git clone --branch dev <URL_DEL_REPOSITORIO> pedal-libre
+cd pedal-libre
+```
+
+## 3. Crear el archivo `.env`
+
+El archivo `.env` guarda las claves y **no está en el repositorio**: hay que crearlo en cada máquina.
+
+```powershell
+Copy-Item .env.example .env
+notepad .env
+```
+
+Cambia estos dos valores:
+
+| Variable | Qué poner |
+|---|---|
+| `MSSQL_SA_PASSWORD` | Clave del usuario `sa` de SQL Server. Mínimo 8 caracteres con mayúsculas, minúsculas, números y un símbolo (ej.: `Taller-Pedal-2026!`). |
+| `JWT_SECRETO` | Un texto largo y aleatorio. Genéralo con: `[guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')` |
+
+> Si la clave de `sa` no cumple la complejidad, SQL Server no arranca.
+
+## 4. Encender los contenedores
+
+```powershell
+docker compose up -d --build
+```
+
+La primera vez tarda unos minutos (descarga SQL Server y construye la aplicación).
+Revisa el estado:
+
+```powershell
+docker compose ps
+```
+
+Espera a que los dos digan `healthy`. Para ver qué está haciendo la aplicación:
+
+```powershell
+docker compose logs -f app
+```
+
+Debes ver algo así:
+
+```
+[ok] Base de datos disponible.
+[ok] 00_esquema.sql
+[ok] 01_usuarios.sql
+[ok] 02_celular_bigint.sql
+[ok] 03_admin.sql
+[ok] Conectado a SQL Server: db / pedal_libre (login SQL)
+[ok] Pedal Libre en http://localhost:3000
+```
+
+## 5. Entrar
+
+Abre **http://localhost:3000**
+
+- Usuario: **`admin`**
+- Contraseña: la misma del administrador de la instalación original (pídesela al responsable del sistema).
+
+Cámbiala desde el módulo **Usuarios** si este equipo lo va a usar otra persona.
+
+## 6. Cargar los datos iniciales
+
+Como la base arranca vacía, antes de registrar órdenes hay que cargar **mecánicos** y **repuestos/servicios**.
+Conéctate con SQL Server Management Studio (SSMS):
+
+| Campo | Valor |
+|---|---|
+| Servidor | `localhost,14330` |
+| Autenticación | SQL Server |
+| Usuario | `sa` |
+| Contraseña | la de `MSSQL_SA_PASSWORD` |
+| Opciones | marcar *Trust server certificate* |
+
+Ejemplo:
+
+```sql
+USE pedal_libre;
+
+INSERT INTO mecanicos (id_mecanico, nombre, apellido) VALUES
+  (1, 'Pedro', 'López');
+
+INSERT INTO items_servicio (id_item, nombre, referencia, descripcion, cantidad_stock, tipo, precio_unitario) VALUES
+  (1, 'Mano de obra general', 'MO-01', 'Revisión y montaje', NULL, 'Mano de Obra', 25000),
+  (2, 'Neumático rin 29',     'R-01',  'Neumático rin 29',   10,   'Repuestos',    18000);
+```
+
+(`cantidad_stock` va en `NULL` para la mano de obra.)
+
+Luego crea los usuarios técnicos desde el módulo **Usuarios**.
+
+## 7. Uso diario
+
+| Acción | Comando |
+|---|---|
+| Apagar | `docker compose stop` |
+| Encender | `docker compose start` |
+| Ver registros | `docker compose logs -f app` |
+| Actualizar a la última versión de `dev` | `git pull` y luego `docker compose up -d --build` |
+| Copia de seguridad de la base | ver abajo |
+
+Los datos viven en el volumen `pedal-libre-datos`: **no se pierden** al apagar, reiniciar o reconstruir.
+
+> ⚠️ `docker compose down -v` **borra el volumen y todos los datos**. No uses `-v` salvo que quieras empezar de cero.
+
+### Copia de seguridad
+
+```powershell
+docker exec pedal-libre-db mkdir -p /var/opt/mssql/backup
+docker exec pedal-libre-db /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "<clave sa>" `
+  -Q "BACKUP DATABASE pedal_libre TO DISK = '/var/opt/mssql/backup/pedal_libre.bak' WITH INIT"
+docker cp pedal-libre-db:/var/opt/mssql/backup/pedal_libre.bak .
+```
+
+## 8. Problemas comunes
+
+| Síntoma | Solución |
+|---|---|
+| `Falta MSSQL_SA_PASSWORD en .env` | No creaste el `.env` (paso 3). |
+| `pedal-libre-db` se reinicia sin parar | La clave de `sa` no cumple la complejidad, o hay menos de 2 GB de RAM. Revisa `docker compose logs db`. |
+| `port is already allocated` en el 3000 | Cambia `PUERTO=3001` en `.env` y entra por http://localhost:3001 |
+| Se olvidó la contraseña de `admin` | `docker compose exec app node scripts/crear-usuario.js admin administrador "Administrador" "NuevaClave123"` |
+| Abrir desde otros equipos de la red | Entra con `http://<IP-de-este-equipo>:3000` y permite el puerto 3000 en el firewall de Windows. |

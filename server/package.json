@@ -1,0 +1,26 @@
+{
+  "name": "pedal-libre-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API y servidor web local del taller Pedal Libre",
+  "main": "server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "setup": "node scripts/preparar-bd.js",
+    "crear-usuario": "node scripts/crear-usuario.js"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mssql": "^12.8.4"
+  },
+  "optionalDependencies": {
+    "msnodesqlv8": "^6.3.0"
+  }
+}

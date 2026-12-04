@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pedal Libre · Iniciar sesión</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body class="pagina-login">
+
+  <main class="login">
+    <div class="login-marca">
+      <svg width="42" height="28" viewBox="0 0 30 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="6" cy="14" r="5"/><circle cx="24" cy="14" r="5"/>
+        <path d="M6 14l5-9h8l5 9M11 5l4 9h-9M17 2h4"/>
+      </svg>
+      <span>Pedal Libre</span>
+    </div>
+
+    <form id="form-login" class="tarjeta" novalidate>
+      <h1>Iniciar sesión</h1>
+      <p class="suave">Entra con el usuario que te dio el administrador del taller.</p>
+
+      <div id="l-error" class="alerta error" role="alert" hidden></div>
+
+      <label>Usuario
+        <input id="l-usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+      </label>
+      <label>Contraseña
+        <input id="l-clave" type="password" autocomplete="current-password" required>
+      </label>
+
+      <button type="submit" id="l-entrar" class="btn primario ancho">Entrar</button>
+    </form>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/login.js"></script>
+</body>
+</html>

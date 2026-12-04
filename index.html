@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pedal Libre · Taller de bicicletas</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+
+  <header class="barra">
+    <div class="barra-contenido">
+      <a class="logo" href="#registro">
+        <svg width="30" height="20" viewBox="0 0 30 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="6" cy="14" r="5"/><circle cx="24" cy="14" r="5"/>
+          <path d="M6 14l5-9h8l5 9M11 5l4 9h-9M17 2h4"/>
+        </svg>
+        Pedal Libre
+      </a>
+      <!-- Cada enlace aparece solo si el rol del usuario tiene ese módulo -->
+      <nav class="nav" aria-label="Módulos">
+        <a href="#registro" data-vista="registro" hidden>Registro de servicio</a>
+        <a href="#facturas" data-vista="facturas" hidden>Pedidos y facturas</a>
+        <a href="#reportes" data-vista="reportes" hidden>Reportes</a>
+        <a href="#usuarios" data-vista="usuarios" hidden>Usuarios</a>
+      </nav>
+      <div class="sesion" id="sesion" hidden>
+        <span class="sesion-nombre"><span id="sesion-nombre"></span> <span id="sesion-rol" class="sesion-rol"></span></span>
+        <button type="button" id="btn-salir" class="btn salir">Salir</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ================= MÓDULO 1: REGISTRO ================= -->
+    <section id="registro" class="vista" hidden>
+      <div class="vista-titulo">
+        <h1>Registro de servicio</h1>
+        <p>Recibe la bici, anota el diagnóstico y genera el presupuesto.</p>
+      </div>
+
+      <div id="r-errores" class="alerta error" role="alert" hidden></div>
+      <div id="r-resultado" class="alerta ok" role="status" hidden></div>
+
+      <form id="form-registro" novalidate>
+        <div class="grid-2">
+          <div class="tarjeta">
+            <h2>Bicicleta</h2>
+            <label>Serial
+              <input id="r-serial" placeholder="Ej.: WTU-48213" autocomplete="off" required>
+            </label>
+            <p id="r-serial-estado" class="ayuda">Sin serial no se recibe la bici.</p>
+            <div class="fila-3">
+              <label>Marca <input id="r-marca" required></label>
+              <label>Modelo <input id="r-modelo"></label>
+              <label>Color <input id="r-color"></label>
+            </div>
+          </div>
+
+          <div class="tarjeta">
+            <h2>Cliente</h2>
+            <label>Dueño de la bici
+              <select id="r-cliente" required></select>
+            </label>
+            <div id="r-nuevo-cliente" hidden>
+              <div class="fila-2">
+                <label>Nombre <input id="r-nombre"></label>
+                <label>Apellidos <input id="r-apellidos"></label>
+              </div>
+              <div class="fila-2">
+                <label>Celular <input id="r-celular" inputmode="numeric" placeholder="Solo números"></label>
+                <label>Correo <input id="r-correo" type="email" placeholder="Opcional"></label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tarjeta">
+          <h2>Orden</h2>
+          <div class="fila-3">
+            <label>Mecánico <select id="r-mecanico" required></select></label>
+            <label>Fecha de ingreso <input id="r-fecha" type="date" required></label>
+            <label>Estado <input value="En diagnóstico" readonly></label>
+          </div>
+        </div>
+
+        <div class="tarjeta">
+          <h2>Diagnóstico y presupuesto</h2>
+          <div class="agregar-item">
+            <label>Repuesto o servicio <select id="r-item"></select></label>
+            <label>Cantidad <input id="r-cantidad" type="number" min="1" step="1" value="1"></label>
+            <button type="button" id="r-agregar" class="btn secundario">Agregar</button>
+          </div>
+          <p id="r-item-info" class="ayuda"></p>
+
+          <table class="tabla">
+            <thead>
+              <tr><th>Ítem</th><th>Tipo</th><th class="num">Cant.</th><th class="num">Precio de hoy</th><th class="num">Subtotal</th><th></th></tr>
+            </thead>
+            <tbody id="r-lineas"></tbody>
+            <tfoot>
+              <tr><th colspan="4" class="num">Total del presupuesto</th><td class="num total" id="r-total"></td><td></td></tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div class="acciones">
+          <button type="button" id="r-limpiar" class="btn secundario">Limpiar</button>
+          <button type="submit" id="r-enviar" class="btn primario">Registrar orden</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ================= MÓDULO 2: PEDIDOS Y FACTURAS ================= -->
+    <section id="facturas" class="vista" hidden>
+      <div class="vista-titulo">
+        <h1>Pedidos y facturas</h1>
+        <p>Busca una orden para ver su presupuesto, aprobarla, entregarla o imprimirla.</p>
+      </div>
+
+      <div class="facturas-layout">
+        <aside class="tarjeta lista-ordenes">
+          <input id="f-buscar" type="search" placeholder="Buscar por orden, cliente o serial" aria-label="Buscar orden">
+          <div id="f-filtros" class="filtros"></div>
+          <ul id="f-lista"></ul>
+        </aside>
+        <article id="f-detalle" class="tarjeta factura"></article>
+      </div>
+    </section>
+
+    <!-- ================= MÓDULO 3: REPORTES ================= -->
+    <section id="reportes" class="vista" hidden>
+      <div class="vista-titulo">
+        <h1>Reportes</h1>
+        <p>Cierre del día: lo que Yesenia revisa al bajar la cortina.</p>
+      </div>
+
+      <div id="rep-kpis" class="kpis"></div>
+
+      <div class="grid-2">
+        <article class="tarjeta">
+          <h2>¿Cuánto produjo cada mecánico?</h2>
+          <div class="controles">
+            <label>Mes de entrega <input id="rep-mes" type="month"></label>
+          </div>
+          <ul id="rep-mecanicos" class="barras"></ul>
+          <p id="rep-mecanicos-total" class="total-reporte"></p>
+          <details>
+            <summary>Ver consulta SQL</summary>
+<pre><code>SELECT m.nombre, m.apellido,
+       ISNULL((SELECT SUM(d.subtotal)
+               FROM ordenes o
+               JOIN detalle_ordenes d ON d.id_orden = o.id_orden
+               WHERE o.id_mecanico = m.id_mecanico
+                 AND MONTH(o.fecha_entrega) = 12
+                 AND YEAR(o.fecha_entrega)  = 2026), 0) AS dinero_producido
+FROM mecanicos m
+ORDER BY dinero_producido DESC;</code></pre>
+          </details>
+        </article>
+
+        <article class="tarjeta">
+          <h2>¿Qué repuestos hay que pedir?</h2>
+          <div class="controles">
+            <label>Menos de <input id="rep-umbral" type="number" min="1" value="3"></label>
+            <span class="suave">unidades</span>
+          </div>
+          <table class="tabla">
+            <thead><tr><th>Repuesto</th><th>Ref.</th><th class="num">Stock</th></tr></thead>
+            <tbody id="rep-repuestos"></tbody>
+          </table>
+          <details>
+            <summary>Ver consulta SQL</summary>
+<pre><code>SELECT nombre, referencia, cantidad_stock
+FROM items_servicio
+WHERE tipo = 'Repuestos' AND cantidad_stock &lt; 3
+ORDER BY cantidad_stock;</code></pre>
+          </details>
+        </article>
+      </div>
+
+      <article class="tarjeta">
+        <h2>¿Qué órdenes esperan aprobación hace mucho?</h2>
+        <div class="controles">
+          <label>Más de <input id="rep-dias" type="number" min="1" value="15"></label>
+          <span class="suave">días desde el ingreso</span>
+        </div>
+        <table class="tabla">
+          <thead><tr><th>Orden</th><th>Cliente</th><th>Celular</th><th>Ingreso</th><th class="num">Días</th><th class="num">Presupuesto</th></tr></thead>
+          <tbody id="rep-esperando"></tbody>
+        </table>
+        <details>
+          <summary>Ver consulta SQL</summary>
+<pre><code>SELECT o.id_orden, c.nombre, c.apellidos, c.celular, o.fecha_ingreso,
+       DATEDIFF(DAY, o.fecha_ingreso, GETDATE()) AS dias_esperando
+FROM ordenes o
+JOIN bicicletas b ON b.id_bicicleta = o.id_bicicleta
+JOIN clientes c   ON c.id_cliente = b.id_cliente
+WHERE o.fecha_aprobacion IS NULL
+  AND DATEDIFF(DAY, o.fecha_ingreso, GETDATE()) &gt; 15;</code></pre>
+        </details>
+      </article>
+    </section>
+
+    <!-- ================= MÓDULO 4: USUARIOS (solo administrador) ================= -->
+    <section id="usuarios" class="vista" hidden>
+      <div class="vista-titulo">
+        <h1>Usuarios</h1>
+        <p>Quién entra al sistema y qué puede hacer. El técnico solo registra órdenes.</p>
+      </div>
+
+      <div class="grid-usuarios">
+        <article class="tarjeta">
+          <h2>Usuarios del sistema</h2>
+          <table class="tabla">
+            <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Último acceso</th><th>Estado</th><th></th></tr></thead>
+            <tbody id="u-lista"></tbody>
+          </table>
+        </article>
+
+        <form id="form-usuario" class="tarjeta" novalidate>
+          <h2>Nuevo usuario</h2>
+          <div id="u-errores" class="alerta error" role="alert" hidden></div>
+          <label>Usuario
+            <input id="u-usuario" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Ej.: pedro.lopez">
+          </label>
+          <label>Nombre completo <input id="u-nombre" autocomplete="off"></label>
+          <label>Rol
+            <select id="u-rol">
+              <option value="tecnico">Técnico · solo registro de órdenes</option>
+              <option value="administrador">Administrador · todos los módulos</option>
+            </select>
+          </label>
+          <label>Contraseña <input id="u-clave" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>
+          <div class="acciones">
+            <button type="submit" id="u-crear" class="btn primario">Crear usuario</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="pie no-imprimir">
+    <span>Conectado a la API local · base de datos SQL Server <strong>pedal_libre</strong></span>
+  </footer>
+
+  <div id="avisos" class="avisos" aria-live="polite"></div>
+
+  <!-- El orden importa: primero la API, luego los módulos -->
+  <script src="js/api.js"></script>
+  <script src="js/comun.js"></script>
+  <script src="js/registro.js"></script>
+  <script src="js/facturas.js"></script>
+  <script src="js/reportes.js"></script>
+  <script src="js/usuarios.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
