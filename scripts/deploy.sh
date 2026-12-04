@@ -3,14 +3,19 @@
 # Pedal Libre: instala todo y levanta la app con un solo comando.
 #
 # Sirve en tu VM de Ubuntu o en un servidor de AWS (Ubuntu, x86_64).
-#   bash scripts/deploy.sh          # dentro del repo: usa la rama actual
-#   bash scripts/deploy.sh uat      # usa otra rama
+#   bash scripts/deploy.sh                 # dentro del repo: usa la rama actual
+#   bash scripts/deploy.sh uat             # usa otra rama
+#   MODO=imagen bash scripts/deploy.sh dev # servidores: baja la imagen publicada
+#
+# Dos modos:
+#   construir (por defecto): construye la imagen aquí con tu código (tu VM)
+#   imagen: baja la imagen que publicó GitHub Actions (AWS)
 #
 # Qué hace:
 #   1. Instala Git, Docker y Docker Compose si faltan
 #   2. Clona el repo, o lo actualiza si ya existe
 #   3. Crea el archivo .env con claves aleatorias (solo la primera vez)
-#   4. Construye y levanta los contenedores
+#   4. Construye (o baja) las imágenes y levanta los contenedores
 #   5. Espera a que la app responda y muestra la dirección
 #   6. Si es una instalación nueva, muestra la contraseña temporal de "admin"
 #      (el sistema obliga a cambiarla en el primer login)
@@ -21,6 +26,7 @@ set -euo pipefail
 
 RAMA_PEDIDA="${1:-${RAMA:-}}"
 REPO_URL="${REPO_URL:-https://github.com/cristianascencio88/pedal-libre.git}"
+MODO="${MODO:-construir}"
 
 paso()  { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 ok()    { printf '\033[1;32m[ok]\033[0m %s\n' "$*"; }
@@ -34,6 +40,10 @@ USUARIO="${USER:-$(id -un)}"
 # ---------- 0. Revisiones ----------
 paso "Revisando la máquina"
 command -v apt-get >/dev/null || falla "Este script es para Ubuntu o Debian."
+case "$MODO" in
+  construir|imagen) ok "Modo: $MODO" ;;
+  *) falla "MODO debe ser 'construir' o 'imagen'." ;;
+esac
 [ "$(uname -m)" = "x86_64" ] || falla "SQL Server necesita un procesador x86_64. En AWS no uses instancias Graviton (ARM)."
 
 MEMORIA_MB=$(awk '/MemTotal/ {print int($2 / 1024)}' /proc/meminfo)
@@ -120,11 +130,32 @@ git check-ignore -q .env || aviso ".env NO está en .gitignore: no hagas push ha
 PUERTO="$(grep -E '^PUERTO=' .env | cut -d= -f2 | tr -d '[:space:]' || true)"
 PUERTO="${PUERTO:-3000}"
 
+# ---------- Comando de docker compose según el modo ----------
+# En modo imagen se usa docker-compose.prod.yml y la etiqueta de la rama
+# (feature/x se publica como feature-x). "env" pasa la etiqueta aunque se use sudo.
+IMAGEN_ETIQUETA="${IMAGEN_ETIQUETA:-${RAMA//\//-}}"
+if [ "$MODO" = "imagen" ]; then
+  [ -f docker-compose.prod.yml ] || falla "No encuentro docker-compose.prod.yml en el repo."
+  ARCHIVO_COMPOSE="-f docker-compose.prod.yml"
+else
+  ARCHIVO_COMPOSE=""
+fi
+if [ "$DOCKER" = "docker" ]; then PREFIJO=""; else PREFIJO="$SUDO"; fi
+COMPOSE="$PREFIJO env IMAGEN_ETIQUETA=$IMAGEN_ETIQUETA docker compose $ARCHIVO_COMPOSE"
+COMPOSE_TEXTO="docker compose${ARCHIVO_COMPOSE:+ $ARCHIVO_COMPOSE}"   # para las instrucciones finales
+
 # ---------- 4. Contenedores ----------
 # Momento de inicio: luego solo se leen los registros de este despliegue
 INICIO_DESPLIEGUE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-paso "Construyendo y levantando los contenedores (la primera vez tarda varios minutos)"
-$DOCKER compose up -d --build
+if [ "$MODO" = "imagen" ]; then
+  paso "Bajando las imágenes publicadas (etiqueta $IMAGEN_ETIQUETA)"
+  $COMPOSE pull || falla "No pude bajar la imagen. ¿GitHub Actions ya la publicó para '$IMAGEN_ETIQUETA' y el paquete es público?"
+  paso "Levantando los contenedores"
+  $COMPOSE up -d
+else
+  paso "Construyendo y levantando los contenedores (la primera vez tarda varios minutos)"
+  $COMPOSE up -d --build
+fi
 
 # ---------- 5. Esperar a que responda ----------
 paso "Esperando a que la app responda en el puerto $PUERTO"
@@ -133,8 +164,8 @@ for intento in $(seq 1 60); do
     break
   fi
   if [ "$intento" -eq 60 ]; then
-    $DOCKER compose ps
-    $DOCKER compose logs --tail 40 app
+    $COMPOSE ps
+    $COMPOSE logs --tail 40 app
     falla "La app no respondió en 5 minutos. Revisa los mensajes de arriba."
   fi
   sleep 5
@@ -148,18 +179,23 @@ if [ -n "$IP_LOCAL" ]; then
 fi
 echo "  En AWS:           http://IP_PUBLICA_DE_LA_INSTANCIA:${PUERTO}"
 echo
-echo "  Ver logs:  cd $DIR && docker compose logs -f app"
-echo "  Apagar:    cd $DIR && docker compose down"
+echo "  Ver logs:  cd $DIR && $COMPOSE_TEXTO logs -f app"
+echo "  Apagar:    cd $DIR && $COMPOSE_TEXTO down"
 
 # ---------- 6. Contraseña temporal del admin ----------
 # En una instalación nueva la app crea "admin" con una contraseña aleatoria y
 # la escribe en su registro como "[admin-temporal] usuario=admin clave=...".
 # Solo se leen los registros de este despliegue para no mostrar una clave vieja.
-CLAVE_ADMIN="$($DOCKER compose logs --no-color --no-log-prefix --since "$INICIO_DESPLIEGUE" app 2>/dev/null \
+CLAVE_ADMIN="$($COMPOSE logs --no-color --no-log-prefix --since "$INICIO_DESPLIEGUE" app 2>/dev/null \
   | sed -n 's/.*\[admin-temporal\] usuario=admin clave=\([A-Za-z0-9]*\).*/\1/p' | tail -n 1)"
 
 echo
-if [ -n "$CLAVE_ADMIN" ]; then
+# OCULTAR_CLAVE=1: no imprime la clave (GitHub Actions la dejaría en un registro público)
+if [ -n "$CLAVE_ADMIN" ] && [ "${OCULTAR_CLAVE:-0}" = "1" ]; then
+  aviso "Instalación nueva: se creó admin con una contraseña temporal."
+  echo "  Por seguridad no la muestro aquí. Míralo en el servidor:"
+  echo "  cd $DIR && $COMPOSE_TEXTO logs app | grep admin-temporal"
+elif [ -n "$CLAVE_ADMIN" ]; then
   printf '\033[1;33m╔══════════════════════════════════════════════════════════╗\033[0m\n'
   printf '\033[1;33m║\033[0m  \033[1mINSTALACIÓN NUEVA · acceso del administrador\033[0m            \033[1;33m║\033[0m\n'
   printf '\033[1;33m║\033[0m                                                          \033[1;33m║\033[0m\n'
@@ -171,6 +207,6 @@ if [ -n "$CLAVE_ADMIN" ]; then
   printf '\033[1;33m╚══════════════════════════════════════════════════════════╝\033[0m\n'
 else
   ok "El usuario admin ya existía: entra con su contraseña actual."
-  echo "  ¿La olvidaste?  cd $DIR && docker compose exec app node scripts/crear-usuario.js admin administrador \"Administrador\""
+  echo "  ¿La olvidaste?  cd $DIR && $COMPOSE_TEXTO exec app node scripts/crear-usuario.js admin administrador \"Administrador\""
   echo "                  (genera una contraseña temporal nueva)"
 fi

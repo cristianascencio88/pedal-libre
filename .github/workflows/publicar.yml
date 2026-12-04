@@ -1,0 +1,136 @@
+# Pedal Libre: publicar la imagen y desplegarla en AWS.
+#
+# En cada push a dev o uat:
+#   1. publicar:  construye la imagen y la sube a GitHub Container Registry
+#                 ghcr.io/cristianascencio88/pedal-libre:<rama>
+#   2. desplegar: le pide a los servidores de AWS (por SSM) que bajen la imagen
+#                 nueva y reinicien. Solo corre si la variable DESPLIEGUE_AWS es "true".
+#
+# Cómo configurarlo: DESPLIEGUE.md
+
+name: Publicar y desplegar
+
+on:
+  push:
+    branches: [dev, uat]
+  workflow_dispatch:   # botón "Run workflow" en la pestaña Actions
+
+# Si llegan dos push seguidos a la misma rama, el segundo espera al primero
+concurrency:
+  group: despliegue-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  IMAGEN: ghcr.io/cristianascencio88/pedal-libre
+
+jobs:
+  publicar:
+    name: Publicar imagen
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write   # para subir la imagen a ghcr.io
+    steps:
+      - name: Bajar el código
+        uses: actions/checkout@v4
+
+      - name: Preparar Docker
+        uses: docker/setup-buildx-action@v3
+
+      - name: Entrar a GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Etiquetas: el nombre de la rama (dev) y la rama + commit (dev-59e6c64)
+      - name: Calcular etiquetas
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGEN }}
+          tags: |
+            type=ref,event=branch
+            type=sha,prefix={{branch}}-
+
+      - name: Construir y subir la imagen
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  desplegar:
+    name: Desplegar en AWS
+    needs: publicar
+    if: vars.DESPLIEGUE_AWS == 'true'
+    runs-on: ubuntu-latest
+    # Ambiente dev o uat: en GitHub puedes exigir aprobación antes de desplegar uat
+    environment: ${{ github.ref_name }}
+    steps:
+      - name: Entrar a AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Actualizar los servidores
+        env:
+          RAMA: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          # Servidores encendidos con las etiquetas App=pedal-libre y Entorno=<rama>
+          IDS=$(aws ec2 describe-instances \
+            --filters "Name=tag:App,Values=pedal-libre" \
+                      "Name=tag:Entorno,Values=$RAMA" \
+                      "Name=instance-state-name,Values=running" \
+            --query 'Reservations[].Instances[].InstanceId' --output text)
+
+          if [ -z "$IDS" ]; then
+            echo "::warning::No hay servidores encendidos con App=pedal-libre y Entorno=$RAMA."
+            exit 0
+          fi
+
+          # El mismo script de siempre, en modo imagen, sin mostrar claves en el registro
+          COMANDO="export HOME=/root; cd /opt/pedal-libre && MODO=imagen OCULTAR_CLAVE=1 bash scripts/deploy.sh $RAMA"
+          PARAMETROS=$(jq -n --arg c "$COMANDO" '{commands: [$c]}')
+
+          FALLO=0
+          for ID in $IDS; do
+            echo "::group::Servidor $ID"
+            CMD_ID=$(aws ssm send-command \
+              --instance-ids "$ID" \
+              --document-name AWS-RunShellScript \
+              --comment "Pedal Libre $RAMA ${GITHUB_SHA::7}" \
+              --parameters "$PARAMETROS" \
+              --query Command.CommandId --output text)
+
+            # Espera hasta 15 minutos a que termine
+            ESTADO=Pending
+            for _ in $(seq 1 90); do
+              sleep 10
+              ESTADO=$(aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$ID" \
+                --query Status --output text 2>/dev/null || echo Pending)
+              case "$ESTADO" in Pending|InProgress|Delayed) ;; *) break ;; esac
+            done
+
+            aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$ID" \
+              --query StandardOutputContent --output text | tail -n 40 || true
+            echo "::endgroup::"
+
+            if [ "$ESTADO" != "Success" ]; then
+              echo "::error::El servidor $ID terminó con estado $ESTADO."
+              aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$ID" \
+                --query StandardErrorContent --output text | tail -n 40 || true
+              FALLO=1
+            else
+              echo "Servidor $ID actualizado."
+            fi
+          done
+          exit $FALLO

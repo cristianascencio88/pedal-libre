@@ -1,0 +1,55 @@
+# Pedal Libre en un servidor (AWS): usa la imagen YA PUBLICADA, no construye nada.
+#   docker compose -f docker-compose.prod.yml pull
+#   docker compose -f docker-compose.prod.yml up -d
+#
+# GitHub Actions publica la imagen en cada push (.github/workflows/publicar.yml).
+# IMAGEN_ETIQUETA elige la versión: dev, uat... (por defecto, dev).
+# Los valores secretos se leen del archivo .env, igual que en docker-compose.yml.
+
+name: pedal-libre
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    container_name: pedal-libre-db
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express
+      MSSQL_COLLATION: Modern_Spanish_CI_AS
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Falta MSSQL_SA_PASSWORD en .env}
+      TZ: America/Bogota
+    volumes:
+      - pedal-libre-datos:/var/opt/mssql      # los datos sobreviven a reinicios
+    ports:
+      # Solo desde el propio servidor: no se expone a internet
+      - "127.0.0.1:14330:1433"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  app:
+    # La única diferencia con docker-compose.yml: imagen publicada en vez de "build: ."
+    image: ghcr.io/cristianascencio88/pedal-libre:${IMAGEN_ETIQUETA:-dev}
+    container_name: pedal-libre-app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_SERVIDOR: db
+      DB_PUERTO: 1433
+      DB_NOMBRE: pedal_libre
+      DB_USUARIO: sa
+      DB_CLAVE: ${MSSQL_SA_PASSWORD}
+      JWT_SECRETO: ${JWT_SECRETO:?Falta JWT_SECRETO en .env}
+      SESION_HORAS: ${SESION_HORAS:-8}
+      TZ: America/Bogota
+    ports:
+      - "${PUERTO:-3000}:3000"
+    restart: unless-stopped
+
+volumes:
+  pedal-libre-datos:
