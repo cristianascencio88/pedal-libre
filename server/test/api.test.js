@@ -111,13 +111,13 @@ describe('Primer login del admin: cambio obligatorio', () => {
     }
   });
 
-  test('cambia la contraseña y recupera los cuatro módulos', async () => {
+  test('cambia la contraseña y recupera todos sus módulos', async () => {
     estado.claveAdmin = 'AdminTaller2026';
     const r = await admin('POST', '/api/auth/cambiar-clave',
       { clave_actual: estado.claveTemporal, clave_nueva: estado.claveAdmin });
     assert.equal(r.status, 200);
     assert.equal(r.json.debe_cambiar_clave, false);
-    assert.deepEqual(r.json.modulos, ['registro', 'facturas', 'reportes', 'usuarios']);
+    assert.deepEqual(r.json.modulos, ['registro', 'facturas', 'reportes', 'mecanicos', 'items', 'usuarios']);
     assert.equal((await admin('GET', '/api/datos')).status, 200);
   });
 

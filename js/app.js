@@ -7,6 +7,8 @@ const MODULOS = {
   registro: () => Registro,
   facturas: () => Facturas,
   reportes: () => Reportes,
+  mecanicos: () => Mecanicos,
+  items: () => Items,
   usuarios: () => Usuarios
 };
 

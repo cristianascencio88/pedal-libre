@@ -22,6 +22,8 @@
         <a href="#registro" data-vista="registro" hidden>Registro de servicio</a>
         <a href="#facturas" data-vista="facturas" hidden>Pedidos y facturas</a>
         <a href="#reportes" data-vista="reportes" hidden>Reportes</a>
+        <a href="#mecanicos" data-vista="mecanicos" hidden>Mecánicos</a>
+        <a href="#items" data-vista="items" hidden>Ítems de servicio</a>
         <a href="#usuarios" data-vista="usuarios" hidden>Usuarios</a>
       </nav>
       <div class="sesion" id="sesion" hidden>
@@ -204,6 +206,111 @@ WHERE o.fecha_aprobacion IS NULL
       </article>
     </section>
 
+    <!-- ================= MÓDULO: MECÁNICOS (solo administrador) ================= -->
+    <section id="mecanicos" class="vista" hidden>
+      <div class="vista-titulo">
+        <h1>Mecánicos</h1>
+        <p>Quiénes reparan en el taller. Aparecen en la lista "Mecánico" al registrar una orden.</p>
+      </div>
+
+      <div class="grid-usuarios">
+        <article class="tarjeta">
+          <h2>Mecánicos del taller</h2>
+          <table class="tabla">
+            <thead><tr><th>Nombre</th><th>Apellido</th><th class="num">Órdenes</th><th></th></tr></thead>
+            <tbody id="mec-lista"></tbody>
+          </table>
+          <p class="ayuda">Un mecánico con órdenes no se puede eliminar: esas órdenes registran quién las hizo.</p>
+        </article>
+
+        <form id="form-mecanico" class="tarjeta" novalidate>
+          <h2 id="mec-titulo">Nuevo mecánico</h2>
+          <div id="mec-errores" class="alerta error" role="alert" hidden></div>
+          <label>Nombre <input id="mec-nombre" maxlength="50" autocomplete="off"></label>
+          <label>Apellido <input id="mec-apellido" maxlength="50" autocomplete="off"></label>
+          <div class="acciones">
+            <button type="button" id="mec-cancelar" class="btn secundario" hidden>Cancelar</button>
+            <button type="submit" id="mec-guardar" class="btn primario">Agregar mecánico</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================= MÓDULO: ÍTEMS DE SERVICIO (solo administrador) ================= -->
+    <section id="items" class="vista" hidden>
+      <div class="vista-titulo">
+        <h1>Ítems de servicio</h1>
+        <p>Repuestos y mano de obra con su precio de hoy. Cambiar un precio no altera las órdenes ya registradas.</p>
+      </div>
+
+      <div class="grid-usuarios">
+        <article class="tarjeta">
+          <h2>Catálogo</h2>
+          <div class="controles">
+            <input id="it-buscar" type="search" placeholder="Buscar por nombre o referencia" aria-label="Buscar ítem">
+          </div>
+          <table class="tabla">
+            <thead><tr><th>Ítem</th><th>Tipo</th><th class="num">Precio</th><th class="num">Stock</th><th class="num">Órdenes</th><th></th></tr></thead>
+            <tbody id="it-lista"></tbody>
+          </table>
+        </article>
+
+        <div>
+          <form id="form-item" class="tarjeta" novalidate>
+            <h2 id="it-titulo">Nuevo ítem</h2>
+            <div id="it-errores" class="alerta error" role="alert" hidden></div>
+            <label>Nombre <input id="it-nombre" maxlength="50" autocomplete="off"></label>
+            <div class="fila-2">
+              <label>Referencia <input id="it-referencia" maxlength="50" autocomplete="off" placeholder="Opcional"></label>
+              <label>Tipo
+                <select id="it-tipo">
+                  <option value="Repuestos">Repuestos</option>
+                  <option value="Mano de Obra">Mano de Obra</option>
+                </select>
+              </label>
+            </div>
+            <label>Descripción <input id="it-descripcion" maxlength="150" autocomplete="off" placeholder="Opcional"></label>
+            <div class="fila-2">
+              <label>Precio unitario <input id="it-precio" type="number" min="1" step="1" placeholder="Pesos"></label>
+              <label id="it-stock-campo">Cantidad en stock <input id="it-stock" type="number" min="0" step="1" value="0"></label>
+            </div>
+            <div class="acciones">
+              <button type="button" id="it-cancelar" class="btn secundario" hidden>Cancelar</button>
+              <button type="submit" id="it-guardar" class="btn primario">Agregar ítem</button>
+            </div>
+          </form>
+
+          <form id="form-csv" class="tarjeta" novalidate>
+            <h2>Cargar desde un archivo CSV</h2>
+            <div id="csv-errores" class="alerta error" role="alert" hidden></div>
+            <div id="csv-resultado" class="alerta ok" role="status" hidden></div>
+            <label>Archivo <input id="csv-archivo" type="file" accept=".csv,text/csv"></label>
+            <details open>
+              <summary>Formato requerido</summary>
+              <ul class="formato-csv">
+                <li>Archivo de texto <strong>.csv</strong> en <strong>UTF-8</strong>, separado por <strong>punto y coma (;)</strong> o <strong>coma (,)</strong>. En Excel: <em>Guardar como → CSV UTF-8</em>.</li>
+                <li>La <strong>primera fila</strong> son los nombres de las columnas (en cualquier orden):
+                  <code>nombre;referencia;descripcion;tipo;precio_unitario;cantidad_stock</code></li>
+                <li><strong>Obligatorias:</strong> <code>nombre</code> (máx. 50), <code>tipo</code>, <code>precio_unitario</code>.
+                  <strong>Opcionales:</strong> <code>referencia</code> (máx. 50, no puede repetirse), <code>descripcion</code> (máx. 150), <code>cantidad_stock</code>.</li>
+                <li><code>tipo</code>: <code>Repuestos</code> o <code>Mano de Obra</code>.</li>
+                <li><code>precio_unitario</code>: pesos enteros mayores que cero, sin decimales (<code>18000</code> o <code>18.000</code>).</li>
+                <li><code>cantidad_stock</code>: obligatoria en repuestos (0 o más); <strong>vacía</strong> en mano de obra.</li>
+                <li>Máximo 1000 ítems. Si una fila tiene un error <strong>no se carga ninguna</strong>: se indica la línea para corregirla.</li>
+              </ul>
+<pre><code>nombre;referencia;descripcion;tipo;precio_unitario;cantidad_stock
+Neumático rin 29;R-01;Neumático rin 29;Repuestos;18000;10
+Lavado;MO-03;Lavado y lubricado;Mano de Obra;35000;</code></pre>
+            </details>
+            <div class="acciones">
+              <button type="button" id="csv-plantilla" class="btn secundario">Descargar plantilla</button>
+              <button type="submit" id="csv-subir" class="btn primario">Cargar ítems</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
     <!-- ================= MÓDULO 4: USUARIOS (solo administrador) ================= -->
     <section id="usuarios" class="vista" hidden>
       <div class="vista-titulo">
@@ -280,6 +387,8 @@ WHERE o.fecha_aprobacion IS NULL
   <script src="js/registro.js"></script>
   <script src="js/facturas.js"></script>
   <script src="js/reportes.js"></script>
+  <script src="js/mecanicos.js"></script>
+  <script src="js/items.js"></script>
   <script src="js/usuarios.js"></script>
   <script src="js/app.js"></script>
 </body>
