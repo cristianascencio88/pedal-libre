@@ -47,10 +47,10 @@ Abre http://localhost:3000 e inicia sesión.
 
 | Rol | Módulos |
 |---|---|
-| `tecnico` | Registro de servicio (registrar órdenes) |
-| `administrador` | Registro, Pedidos y facturas, Reportes, Mecánicos, Ítems de servicio y Usuarios |
+| Mecánico (`tecnico` en la base) | Registro de servicio (registrar órdenes) |
+| Administrador (`administrador`) | Registro, Pedidos y facturas, Reportes, Mecánicos, Ítems de servicio y Usuarios |
 
-Los permisos se aplican **en la API**, no solo en el menú: un técnico que llame
+Los permisos se aplican **en la API**, no solo en el menú: un mecánico que llame
 directamente a `/api/usuarios` o a `/api/ordenes/:id/aprobar` recibe 403, y
 `/api/datos` solo le entrega catálogos y órdenes abiertas (sin precios cobrados ni historial).
 La lista de módulos por rol está en `server/src/config.js` (`modulosPorRol`).
@@ -73,7 +73,7 @@ La lista de módulos por rol está en `server/src/config.js` (`modulosPorRol`).
 - Son temporales: la del admin en una instalación nueva, la inicial de cada usuario creado y
   toda contraseña restablecida por el administrador.
 - **Contraseñas de los mecánicos:** en el módulo Usuarios, el administrador genera una contraseña
-  temporal para un técnico. La anterior deja de servir y su sesión abierta queda bloqueada.
+  temporal para un mecánico. La anterior deja de servir y su sesión abierta queda bloqueada.
 - Cada usuario cambia la suya con el botón **Contraseña** de la barra superior.
 - Reglas: mínimo 8 caracteres, con letras y números.
 
@@ -91,7 +91,7 @@ npm run crear-usuario -- admin administrador "Administrador"
 | `POST /api/auth/login` | — | `{ usuario, clave }` → abre sesión (cookie httpOnly) |
 | `POST /api/auth/logout` | — | Cierra la sesión |
 | `GET /api/auth/yo` | cualquiera | Usuario actual y sus módulos |
-| `GET /api/datos` | cualquiera | Tablas para el front (recortadas para el técnico) |
+| `GET /api/datos` | cualquiera | Tablas para el front (recortadas para el mecánico) |
 | `POST /api/ordenes` | cualquiera | Registra cliente/bici si hacen falta, la orden y su detalle |
 | `PATCH /api/ordenes/:id/aprobar` | administrador | En diagnóstico → En reparación |
 | `PATCH /api/ordenes/:id/entregar` | administrador | En reparación → Entregada |

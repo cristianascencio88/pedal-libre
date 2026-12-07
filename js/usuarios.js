@@ -6,14 +6,14 @@ const Usuarios = (() => {
   const $ = id => document.getElementById(id);
   let usuarios = [];
 
-  const NOMBRE_ROL = { tecnico: 'Técnico', administrador: 'Administrador' };
+  const NOMBRE_ROL = { tecnico: 'Mecánico', administrador: 'Administrador' };
 
   function iniciar() {
     $('form-usuario').addEventListener('submit', crear);
     $('form-mecanicos').addEventListener('submit', e => {
       e.preventDefault();
       const id = Number($('m-tecnico').value);
-      if (!id) return avisar('Elige un técnico.', 'error');
+      if (!id) return avisar('Elige un mecánico.', 'error');
       restablecer(id);
     });
     $('u-lista').addEventListener('click', accion);
@@ -68,15 +68,15 @@ const Usuarios = (() => {
     }).join('');
   }
 
-  // Lista de técnicos (mecánicos) para la tarjeta de contraseñas
+  // Lista de usuarios mecánicos para la tarjeta de contraseñas
   function llenarTecnicos() {
     const tecnicos = usuarios.filter(u => u.rol === 'tecnico');
     const lista = $('m-tecnico');
     const valor = lista.value;
     lista.innerHTML = tecnicos.length
-      ? '<option value="">Elige un técnico…</option>' + tecnicos.map(u =>
+      ? '<option value="">Elige un mecánico…</option>' + tecnicos.map(u =>
           `<option value="${u.id_usuario}">${esc(u.nombre)} · ${esc(u.usuario)}${u.activo ? '' : ' (inactivo)'}</option>`).join('')
-      : '<option value="">No hay técnicos todavía</option>';
+      : '<option value="">No hay mecánicos todavía</option>';
     lista.value = valor;
     if (lista.value !== valor) lista.value = '';
     $('m-restablecer').disabled = !tecnicos.length;

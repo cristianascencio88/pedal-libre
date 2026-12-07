@@ -39,7 +39,7 @@ function pintarSesion() {
 
   document.getElementById('sesion-nombre').textContent = sesion.nombre;
   document.getElementById('sesion-rol').textContent =
-    sesion.rol === 'administrador' ? 'Administrador' : 'Técnico';
+    sesion.rol === 'administrador' ? 'Administrador' : 'Mecánico';
   document.getElementById('sesion').hidden = false;
 
   // Los módulos a los que no tiene acceso se quitan de la página
