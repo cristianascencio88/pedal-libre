@@ -121,30 +121,25 @@ Cada instalación nueva genera una contraseña distinta; volver a desplegar sobr
 ## 6. Cargar los datos iniciales
 
 Como la base arranca vacía, antes de registrar órdenes hay que cargar **mecánicos** y **repuestos/servicios**.
-Conéctate con SQL Server Management Studio (SSMS):
+Se hace desde la app, entrando como **administrador** (estos módulos no los ve el técnico):
 
-| Campo | Valor |
-|---|---|
-| Servidor | `localhost,14330` |
-| Autenticación | SQL Server |
-| Usuario | `sa` |
-| Contraseña | la de `MSSQL_SA_PASSWORD` |
-| Opciones | marcar *Trust server certificate* |
+1. **Mecánicos** → escribe nombre y apellido → *Agregar mecánico*.
+2. **Ítems de servicio** → agrégalos uno a uno, o súbelos todos desde un **CSV**:
+   - Pulsa *Descargar plantilla*, llénala en Excel y guárdala como **CSV UTF-8**.
+   - Primera fila: `nombre;referencia;descripcion;tipo;precio_unitario;cantidad_stock`
+   - `tipo`: `Repuestos` o `Mano de Obra`. `precio_unitario`: pesos enteros.
+     `cantidad_stock`: obligatoria en repuestos, **vacía** en mano de obra.
+   - Si una fila tiene un error no se carga ninguna, y la app dice en qué línea está.
 
-Ejemplo:
+Ejemplo de CSV:
 
-```sql
-USE pedal_libre;
-
-INSERT INTO mecanicos (id_mecanico, nombre, apellido) VALUES
-  (1, 'Pedro', 'López');
-
-INSERT INTO items_servicio (id_item, nombre, referencia, descripcion, cantidad_stock, tipo, precio_unitario) VALUES
-  (1, 'Mano de obra general', 'MO-01', 'Revisión y montaje', NULL, 'Mano de Obra', 25000),
-  (2, 'Neumático rin 29',     'R-01',  'Neumático rin 29',   10,   'Repuestos',    18000);
+```
+nombre;referencia;descripcion;tipo;precio_unitario;cantidad_stock
+Neumático rin 29;R-01;Neumático rin 29;Repuestos;18000;10
+Mano de obra general;MO-01;Revisión y montaje;Mano de Obra;25000;
 ```
 
-(`cantidad_stock` va en `NULL` para la mano de obra.)
+Un mecánico o un ítem que ya aparece en órdenes no se puede eliminar (las facturas lo necesitan).
 
 Luego crea los usuarios técnicos desde el módulo **Usuarios**. Su contraseña inicial es temporal:
 cada técnico la cambia en su primer login.

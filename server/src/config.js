@@ -33,6 +33,6 @@ module.exports = {
   // Qué módulos ve cada rol. El front lo recibe en /api/auth/yo.
   modulosPorRol: {
     tecnico: ['registro'],
-    administrador: ['registro', 'facturas', 'reportes', 'usuarios']
+    administrador: ['registro', 'facturas', 'reportes', 'mecanicos', 'items', 'usuarios']
   }
 };

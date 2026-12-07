@@ -70,6 +70,20 @@ const Api = (() => {
     // PATCH /api/ordenes/:id/entregar
     entregarOrden: idOrden => pedir('PATCH', `/ordenes/${idOrden}/entregar`),
 
+    // ----- Mecánicos (solo administrador) -----
+    listarMecanicos: () => pedir('GET', '/mecanicos'),
+    crearMecanico: datos => pedir('POST', '/mecanicos', datos),
+    actualizarMecanico: (id, cambios) => pedir('PATCH', `/mecanicos/${id}`, cambios),
+    eliminarMecanico: id => pedir('DELETE', `/mecanicos/${id}`),
+
+    // ----- Ítems de servicio (solo administrador) -----
+    listarItems: () => pedir('GET', '/items'),
+    crearItem: datos => pedir('POST', '/items', datos),
+    actualizarItem: (id, cambios) => pedir('PATCH', `/items/${id}`, cambios),
+    eliminarItem: id => pedir('DELETE', `/items/${id}`),
+    // POST /api/items/importar  { csv } → { importados }
+    importarItems: csv => pedir('POST', '/items/importar', { csv }),
+
     // ----- Usuarios (solo administrador) -----
     listarUsuarios: () => pedir('GET', '/usuarios'),
     crearUsuario: datos => pedir('POST', '/usuarios', datos),

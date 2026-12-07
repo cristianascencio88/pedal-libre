@@ -40,5 +40,5 @@ test('datosPublicos: con clave temporal no expone módulos', () => {
   assert.deepEqual(seg.datosPublicos({ ...base, debe_cambiar_clave: true }).modulos, []);
   assert.equal(seg.datosPublicos({ ...base, debe_cambiar_clave: 1 }).debe_cambiar_clave, true);
   assert.deepEqual(seg.datosPublicos({ ...base, debe_cambiar_clave: false }).modulos,
-    ['registro', 'facturas', 'reportes', 'usuarios']);
+    ['registro', 'facturas', 'reportes', 'mecanicos', 'items', 'usuarios']);
 });

@@ -10,7 +10,7 @@ const app = express();
 const RAIZ = path.join(__dirname, '..', '..'); // carpeta pedal-libre (el front)
 
 app.disable('x-powered-by');
-app.use(express.json({ limit: '100kb' }));
+app.use(express.json({ limit: '1mb' })); // 1 MB: alcanza para un CSV de ~1000 ítems
 app.use(cookieParser());
 
 // Cabeceras básicas de seguridad
@@ -47,6 +47,9 @@ api.use('/auth', require('./rutas/auth'));
 api.use('/datos', sesionAlDia, require('./rutas/datos'));
 api.use('/ordenes', sesionAlDia, require('./rutas/ordenes'));
 api.use('/usuarios', sesionAlDia, requiereRol('administrador'), require('./rutas/usuarios'));
+// Catálogos: solo el administrador los ve y los modifica
+api.use('/mecanicos', sesionAlDia, requiereRol('administrador'), require('./rutas/mecanicos'));
+api.use('/items', sesionAlDia, requiereRol('administrador'), require('./rutas/items'));
 
 api.use((req, res) => {
   throw new ErrorApi(404, 'Ruta de la API no encontrada.');

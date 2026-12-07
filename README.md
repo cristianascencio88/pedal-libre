@@ -48,12 +48,21 @@ Abre http://localhost:3000 e inicia sesión.
 | Rol | Módulos |
 |---|---|
 | `tecnico` | Registro de servicio (registrar órdenes) |
-| `administrador` | Registro, Pedidos y facturas, Reportes y Usuarios |
+| `administrador` | Registro, Pedidos y facturas, Reportes, Mecánicos, Ítems de servicio y Usuarios |
 
 Los permisos se aplican **en la API**, no solo en el menú: un técnico que llame
 directamente a `/api/usuarios` o a `/api/ordenes/:id/aprobar` recibe 403, y
 `/api/datos` solo le entrega catálogos y órdenes abiertas (sin precios cobrados ni historial).
 La lista de módulos por rol está en `server/src/config.js` (`modulosPorRol`).
+
+## Catálogos (solo administrador)
+
+- **Mecánicos:** agregar, editar y eliminar. Un mecánico con órdenes no se elimina (`ordenes.id_mecanico`).
+- **Ítems de servicio:** repuestos y mano de obra. Respeta las reglas de la base: tipo `Repuestos` o
+  `Mano de Obra`, stock solo en repuestos y nunca negativo, referencia sin repetir. Un ítem usado en
+  órdenes no se elimina ni cambia de tipo; cambiar su precio no altera el `precio_cobrado` de órdenes viejas.
+- **Carga por CSV** (`POST /api/items/importar`): UTF-8, separado por `;` o `,`, encabezado
+  `nombre;referencia;descripcion;tipo;precio_unitario;cantidad_stock`, máximo 1000 filas, todo o nada.
 
 ## Contraseñas
 
@@ -89,6 +98,9 @@ npm run crear-usuario -- admin administrador "Administrador"
 | `GET /api/usuarios` | administrador | Lista de usuarios |
 | `POST /api/usuarios` | administrador | `{ usuario, nombre, rol, clave }` |
 | `PATCH /api/usuarios/:id` | administrador | `{ nombre?, rol?, activo?, clave? }` |
+| `GET/POST /api/mecanicos`, `PATCH/DELETE /api/mecanicos/:id` | administrador | Catálogo de mecánicos |
+| `GET/POST /api/items`, `PATCH/DELETE /api/items/:id` | administrador | Catálogo de ítems de servicio |
+| `POST /api/items/importar` | administrador | `{ csv }`: carga masiva de ítems, todo o nada |
 | `POST /api/usuarios/:id/restablecer-clave` | administrador | Genera una contraseña temporal → `{ usuario, clave_temporal }` |
 | `POST /api/auth/cambiar-clave` | cualquiera | `{ clave_actual, clave_nueva }`: cambia la propia |
 | `GET /api/salud` | — | Comprueba API y base de datos |
@@ -129,6 +141,8 @@ js/comun.js             Funciones compartidas y sesión
 js/registro.js          Módulo 1 · registro de servicio
 js/facturas.js          Módulo 2 · pedidos y facturas
 js/reportes.js          Módulo 3 · reportes
+js/mecanicos.js         Catálogo de mecánicos (administrador)
+js/items.js             Catálogo de ítems y carga CSV (administrador)
 js/usuarios.js          Módulo 4 · usuarios
 js/app.js               Arranque, sesión y navegación por rol
 js/login.js             Pantalla de login
@@ -140,7 +154,8 @@ server/server.js        Servidor web + API
 server/src/config.js    Configuración y módulos por rol
 server/src/db.js        Conexión a SQL Server
 server/src/seguridad.js Contraseñas (scrypt), sesión (JWT) y roles
-server/src/rutas/       auth, datos, ordenes, usuarios
+server/src/rutas/       auth, datos, ordenes, usuarios, mecanicos, items
+server/src/csv.js       Lector de CSV
 server/scripts/         setup y crear-usuario
 server/test/            Pruebas (npm test)
 scripts/deploy.sh       Despliegue en Ubuntu/AWS; muestra la contraseña temporal del admin
