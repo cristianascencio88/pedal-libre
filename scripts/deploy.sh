@@ -141,7 +141,9 @@ else
   ARCHIVO_COMPOSE=""
 fi
 if [ "$DOCKER" = "docker" ]; then PREFIJO=""; else PREFIJO="$SUDO"; fi
-COMPOSE="$PREFIJO env IMAGEN_ETIQUETA=$IMAGEN_ETIQUETA docker compose $ARCHIVO_COMPOSE"
+# VERSION_COMMIT: commit del código, para mostrar la versión en la esquina de la UI
+VERSION_COMMIT="$(git rev-parse --short=7 HEAD 2>/dev/null || true)"
+COMPOSE="$PREFIJO env IMAGEN_ETIQUETA=$IMAGEN_ETIQUETA VERSION_COMMIT=$VERSION_COMMIT docker compose $ARCHIVO_COMPOSE"
 COMPOSE_TEXTO="docker compose${ARCHIVO_COMPOSE:+ $ARCHIVO_COMPOSE}"   # para las instrucciones finales
 
 # ---------- 4. Contenedores ----------

@@ -26,7 +26,10 @@ services:
     restart: unless-stopped
 
   app:
-    build: .
+    build:
+      context: .
+      args:
+        VERSION_COMMIT: ${VERSION_COMMIT:-}   # deploy.sh lo llena con el commit actual
     image: pedal-libre-app
     container_name: pedal-libre-app
     depends_on:

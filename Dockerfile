@@ -19,6 +19,11 @@ COPY js js
 COPY sql sql
 COPY server server
 
+# Commit con que se construyó la imagen (se ve en la esquina de la UI).
+# Va al final para no invalidar la caché de las dependencias.
+ARG VERSION_COMMIT=""
+ENV VERSION_COMMIT=$VERSION_COMMIT
+
 USER node
 WORKDIR /app/server
 EXPOSE 3000

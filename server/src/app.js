@@ -4,6 +4,7 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 
 const db = require('./db');
+const version = require('./version');
 const { ErrorApi, requiereSesion, requiereClaveAlDia, requiereRol } = require('./seguridad');
 
 const app = express();
@@ -39,6 +40,9 @@ api.get('/salud', async (req, res) => {
   await db.consultar('SELECT 1 AS ok');
   res.json({ api: 'ok', base_de_datos: 'ok' });
 });
+
+// Versión que está corriendo (pública: se muestra también en el login)
+api.get('/version', (req, res) => res.json(version));
 
 // Con contraseña temporal solo funcionan /auth (login, yo, cambiar-clave, logout)
 const sesionAlDia = [requiereSesion, requiereClaveAlDia];

@@ -238,8 +238,16 @@ tr.editando td { background: var(--acento-suave); }
 /* ===== Impresión: solo la factura ===== */
 @media print {
   body { background: #fff; }
-  .barra, .pie, .vista-titulo, .lista-ordenes, .no-imprimir, .avisos { display: none !important; }
+  .barra, .pie, .vista-titulo, .lista-ordenes, .no-imprimir, .avisos, .version-app { display: none !important; }
   main { padding: 0; max-width: none; }
   .facturas-layout { display: block; }
   .factura { border: 0; box-shadow: none; padding: 0; }
+}
+
+/* ===== Versión en la esquina (js/version.js) ===== */
+.version-app {
+  position: fixed; right: 10px; bottom: 8px; z-index: 50;
+  font-size: 11px; font-variant-numeric: tabular-nums; color: #6b7280;
+  background: rgba(255, 255, 255, .85); border: 1px solid #e5e7eb; border-radius: 999px;
+  padding: 2px 8px; user-select: all;
 }
