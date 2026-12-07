@@ -25,6 +25,22 @@ o el pipeline de GitHub Actions al construir la imagen.
 
 ---
 
+## 1.1.0 · 2026-12-07
+
+**Identidad del taller.** Cada instalación tiene un id propio (GUID) que nunca cambia,
+pensado para distinguir los datos de cada taller en un futuro data warehouse.
+
+- Nueva tabla `taller` de una sola fila (`sql/04_identidad_taller.sql`). Se crea sola al
+  arrancar o al desplegar: no hay que hacer nada a mano.
+- `GET /api/taller` (cualquier usuario con sesión) y `PATCH /api/taller` (solo administrador,
+  nombre y ciudad; el id no se puede cambiar).
+- Tarjeta **Datos del taller** en el módulo Usuarios.
+- La factura muestra el nombre y la ciudad del taller en lugar de "Pedal Libre" fijo.
+- Decisiones de diseño documentadas en `docs/decisiones.md`.
+
+**Al actualizar:** el taller arranca con el nombre "Pedal Libre" y sin ciudad.
+Entra como administrador a **Usuarios → Datos del taller** para poner los tuyos.
+
 ## 1.0.0 · 2026-12-07
 
 Primera versión numerada. Incluye todo lo construido hasta hoy:
