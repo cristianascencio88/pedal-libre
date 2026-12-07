@@ -9,6 +9,9 @@ let db = null;
 // Usuario que inició sesión: { usuario, nombre, rol, modulos }
 let sesion = null;
 
+// Identidad del taller: { id_taller, nombre, ciudad } (GET /api/taller)
+let taller = null;
+
 function puede(modulo) {
   return Boolean(sesion && sesion.modulos.includes(modulo));
 }

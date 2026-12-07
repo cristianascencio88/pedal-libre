@@ -56,7 +56,13 @@ const Api = (() => {
     // POST /api/auth/cambiar-clave (la propia contraseña)
     cambiarClave: (clave_actual, clave_nueva) => pedir('POST', '/auth/cambiar-clave', { clave_actual, clave_nueva }),
 
-    // ----- Taller -----
+    // ----- Identidad del taller -----
+    // GET /api/taller → { id_taller, nombre, ciudad }
+    obtenerTaller: () => pedir('GET', '/taller'),
+    // PATCH /api/taller { nombre?, ciudad? }  (solo administrador; el id no se cambia)
+    actualizarTaller: cambios => pedir('PATCH', '/taller', cambios),
+
+    // ----- Datos del taller -----
     // GET /api/datos (el mecánico recibe solo catálogos y órdenes abiertas)
     obtenerTodo: () => pedir('GET', '/datos'),
 

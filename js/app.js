@@ -63,7 +63,7 @@ async function arrancar() {
   pintarSesion();
 
   try {
-    await recargarDatos();
+    [taller] = await Promise.all([Api.obtenerTaller(), recargarDatos()]);
   } catch (error) {
     return mostrarFalla(error);
   }
