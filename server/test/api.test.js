@@ -248,6 +248,18 @@ describe('Páginas y protección', () => {
     assert.equal((await E.cliente()('GET', '/.env')).status, 404);
   });
 
+  test('la versión es pública y coincide con package.json', async () => {
+    const r = await E.cliente()('GET', '/api/version');
+    assert.equal(r.status, 200);
+    assert.equal(r.json.numero, require('../package.json').version);
+    assert.match(r.json.numero, /^\d+\.\d+\.\d+$/, 'formato MAYOR.MENOR.PARCHE');
+    assert.ok(r.json.commit === null || /^[0-9a-f]{7}$/.test(r.json.commit), `commit: ${r.json.commit}`);
+    for (const pagina of ['/', '/login.html', '/cambiar-clave.html']) {
+      const html = await E.cliente()('GET', pagina);
+      assert.match(html.json, /js\/version\.js/, `${pagina} debe cargar js/version.js`);
+    }
+  });
+
   test('sin sesión no se puede cambiar contraseña', async () => {
     const r = await E.cliente()('POST', '/api/auth/cambiar-clave', { clave_actual: 'x', clave_nueva: 'Valida2026' });
     assert.equal(r.status, 401);

@@ -104,6 +104,7 @@ npm run crear-usuario -- admin administrador "Administrador"
 | `POST /api/usuarios/:id/restablecer-clave` | administrador | Genera una contraseña temporal → `{ usuario, clave_temporal }` |
 | `POST /api/auth/cambiar-clave` | cualquiera | `{ clave_actual, clave_nueva }`: cambia la propia |
 | `GET /api/salud` | — | Comprueba API y base de datos |
+| `GET /api/version` | — | Versión que está corriendo → `{ numero, commit }` (se ve en la esquina de la UI) |
 
 Reglas que respeta la API:
 
@@ -111,6 +112,12 @@ Reglas que respeta la API:
 - El stock lo descuenta el trigger `trg_detalle_stock`; la API solo verifica antes que alcance.
 - Todo el registro de una orden va en una transacción: si algo falla, no queda nada a medias.
 - Las llaves no son IDENTITY: la API calcula el siguiente id con bloqueo para evitar choques.
+
+## Versiones
+
+La esquina inferior derecha muestra la versión (`v1.0.0 · 65cc7e1`). Si después de
+actualizar sigue saliendo la anterior, falta reiniciar el servidor. Cómo sacar una versión
+nueva: [CHANGELOG.md](CHANGELOG.md).
 
 ## Pruebas
 
