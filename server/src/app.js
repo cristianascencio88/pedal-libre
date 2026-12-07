@@ -47,6 +47,7 @@ api.use('/auth', require('./rutas/auth'));
 api.use('/datos', sesionAlDia, require('./rutas/datos'));
 api.use('/ordenes', sesionAlDia, require('./rutas/ordenes'));
 api.use('/usuarios', sesionAlDia, requiereRol('administrador'), require('./rutas/usuarios'));
+api.use('/mecanicos', sesionAlDia, requiereRol('administrador'), require('./rutas/mecanicos'));
 
 api.use((req, res) => {
   throw new ErrorApi(404, 'Ruta de la API no encontrada.');

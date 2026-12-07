@@ -1,4 +1,4 @@
-// POST  /api/ordenes                (técnico y administrador)
+// POST  /api/ordenes                (técnico y administrador; guarda quién la registró)
 // PATCH /api/ordenes/:id/aprobar    (administrador)
 // PATCH /api/ordenes/:id/entregar   (administrador)
 const express = require('express');
@@ -138,8 +138,9 @@ router.post('/', async (req, res) => {
     }
 
     const { recordset: mecanicos } = await consultar(
-      'SELECT 1 FROM mecanicos WHERE id_mecanico = @id', { id: [sql.Int, s.id_mecanico] }, tx);
+      'SELECT activo FROM mecanicos WHERE id_mecanico = @id', { id: [sql.Int, s.id_mecanico] }, tx);
     if (!mecanicos.length) errores.push('El mecánico elegido no existe.');
+    else if (!mecanicos[0].activo) errores.push('El mecánico elegido ya no trabaja en el taller.');
 
     // Ítems: existen y alcanza el stock. El precio sale del catálogo, nunca del front.
     const items = new Map();
@@ -187,17 +188,18 @@ router.post('/', async (req, res) => {
         }, tx);
     }
 
-    // INSERT de la orden: empieza en diagnóstico
+    // INSERT de la orden: empieza en diagnóstico. registrada_por = quién inició sesión.
     const idOrden = await siguienteId(tx, 'ordenes', 'id_orden');
     await consultar(
-      `INSERT INTO ordenes (id_orden, id_mecanico, id_bicicleta, fecha_ingreso, fecha_aprobacion, fecha_entrega, estado)
-       VALUES (@id, @mecanico, @serial, CONVERT(DATE, @fecha, 23), NULL, NULL, @estado)`,
+      `INSERT INTO ordenes (id_orden, id_mecanico, id_bicicleta, fecha_ingreso, fecha_aprobacion, fecha_entrega, estado, registrada_por)
+       VALUES (@id, @mecanico, @serial, CONVERT(DATE, @fecha, 23), NULL, NULL, @estado, @usuario)`,
       {
         id: [sql.Int, idOrden],
         mecanico: [sql.Int, s.id_mecanico],
         serial: [sql.VarChar(50), serial],
         fecha: [sql.VarChar(10), s.fecha_ingreso],
-        estado: [sql.NVarChar(50), 'En diagnóstico']
+        estado: [sql.NVarChar(50), 'En diagnóstico'],
+        usuario: [sql.Int, req.usuario.id_usuario]
       }, tx);
 
     // INSERT del detalle con el precio de hoy.

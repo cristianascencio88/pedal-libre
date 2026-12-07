@@ -82,6 +82,7 @@ function datosPublicos(u) {
     usuario: u.usuario,
     nombre: u.nombre,
     rol: u.rol,
+    id_mecanico: u.id_mecanico ?? null, // el mecánico que es este usuario (para preseleccionarlo)
     debe_cambiar_clave: Boolean(u.debe_cambiar_clave),
     // Con contraseña temporal no se ve ningún módulo hasta cambiarla
     modulos: u.debe_cambiar_clave ? [] : (config.modulosPorRol[u.rol] || [])
@@ -103,7 +104,7 @@ async function requiereSesion(req, res, next) {
   }
 
   const { recordset } = await consultar(
-    'SELECT id_usuario, usuario, nombre, rol, activo, debe_cambiar_clave FROM usuarios WHERE id_usuario = @id',
+    'SELECT id_usuario, usuario, nombre, rol, activo, debe_cambiar_clave, id_mecanico FROM usuarios WHERE id_usuario = @id',
     { id: [sql.Int, Number(datos.sub)] }
   );
   const usuario = recordset[0];
