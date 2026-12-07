@@ -45,6 +45,8 @@ const sesionAlDia = [requiereSesion, requiereClaveAlDia];
 
 api.use('/auth', require('./rutas/auth'));
 api.use('/datos', sesionAlDia, require('./rutas/datos'));
+// Identidad del taller: todos la leen; solo el administrador edita nombre y ciudad (el PATCH lo exige adentro)
+api.use('/taller', sesionAlDia, require('./rutas/taller'));
 api.use('/ordenes', sesionAlDia, require('./rutas/ordenes'));
 api.use('/usuarios', sesionAlDia, requiereRol('administrador'), require('./rutas/usuarios'));
 // Catálogos: solo el administrador los ve y los modifica

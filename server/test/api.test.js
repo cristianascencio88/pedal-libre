@@ -240,6 +240,69 @@ describe('Roles en el registro de órdenes', () => {
   });
 });
 
+describe('Identidad del taller (tabla de una sola fila)', () => {
+  const GUID = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/i;
+  const idEnBase = async () =>
+    (await E.db.consultar('SELECT CAST(id_taller AS VARCHAR(36)) AS id FROM dbo.taller')).recordset;
+
+  test('la instalación crea una sola fila con un GUID válido', async () => {
+    const filas = await idEnBase();
+    assert.equal(filas.length, 1);
+    assert.match(filas[0].id, GUID);
+    estado.idTaller = filas[0].id;
+  });
+
+  test('cualquier usuario con sesión lee el taller', async () => {
+    const r = await estado.tecnicoAlDia('GET', '/api/taller');
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.json, { id_taller: estado.idTaller, nombre: 'Pedal Libre', ciudad: null });
+    assert.equal((await E.cliente()('GET', '/api/taller')).status, 401, 'sin sesión no');
+  });
+
+  test('correr la preparación otra vez NO cambia el id ni agrega filas', async () => {
+    E.ejecutarPreparacion();
+    const filas = await idEnBase();
+    assert.equal(filas.length, 1);
+    assert.equal(filas[0].id, estado.idTaller);
+  });
+
+  test('la base impide una segunda fila', async () => {
+    await assert.rejects(E.db.consultar("INSERT INTO dbo.taller (nombre) VALUES ('Otro')"), /PK_taller/);
+    await assert.rejects(E.db.consultar("INSERT INTO dbo.taller (fila, nombre) VALUES (2, 'Otro')"), /CK_taller_una_fila/);
+  });
+
+  test('un mecánico no puede editar el taller', async () => {
+    const r = await estado.tecnicoAlDia('PATCH', '/api/taller', { nombre: 'Hackeado' });
+    assert.equal(r.status, 403);
+    assert.equal((await admin('GET', '/api/taller')).json.nombre, 'Pedal Libre');
+  });
+
+  test('el admin cambia nombre y ciudad, pero no el id', async () => {
+    const r = await admin('PATCH', '/api/taller', { nombre: '  Bicis del Sur  ', ciudad: 'Medellín' });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.json, { id_taller: estado.idTaller, nombre: 'Bicis del Sur', ciudad: 'Medellín' });
+
+    const conId = await admin('PATCH', '/api/taller', { id_taller: '00000000-0000-0000-0000-000000000000' });
+    assert.equal(conId.status, 400);
+    assert.match(conId.json.errores[0], /no se puede cambiar/);
+    const mezclado = await admin('PATCH', '/api/taller', { nombre: 'Otro', id_taller: '00000000-0000-0000-0000-000000000000' });
+    assert.equal(mezclado.status, 400, 'tampoco colado junto a un cambio válido');
+    assert.equal((await idEnBase())[0].id, estado.idTaller);
+  });
+
+  test('valida los datos y una ciudad vacía vuelve a quedar sin dato', async () => {
+    assert.equal((await admin('PATCH', '/api/taller', { nombre: '   ' })).status, 400);
+    assert.equal((await admin('PATCH', '/api/taller', { nombre: 'x'.repeat(101) })).status, 400);
+    assert.equal((await admin('PATCH', '/api/taller', { ciudad: 'x'.repeat(61) })).status, 400);
+    assert.equal((await admin('PATCH', '/api/taller', { telefono: '123' })).status, 400);
+    assert.equal((await admin('PATCH', '/api/taller', {})).status, 400);
+    const r = await admin('PATCH', '/api/taller', { ciudad: '' });
+    assert.equal(r.status, 200);
+    assert.equal(r.json.ciudad, null);
+    assert.equal(r.json.nombre, 'Bicis del Sur', 'lo que no se envía no cambia');
+  });
+});
+
 describe('Páginas y protección', () => {
   test('sirve la pantalla de cambio de contraseña y no expone el .env', async () => {
     const r = await E.cliente()('GET', '/cambiar-clave.html');
