@@ -240,62 +240,6 @@ describe('Roles en el registro de órdenes', () => {
   });
 });
 
-describe('Mecánicos y usuarios', () => {
-  test('la orden guarda quién la registró', async () => {
-    const yo = (await estado.tecnicoAlDia('GET', '/api/auth/yo')).json;
-    estado.idTecnico = yo.id_usuario;
-    const datos = await admin('GET', '/api/datos');
-    const orden = datos.json.ordenes.find(o => o.id_orden === estado.idOrden);
-    assert.equal(orden.registrada_por, yo.id_usuario);
-    assert.equal(orden.registrada_por_nombre, yo.nombre);
-  });
-
-  test('el admin agrega un mecánico; el técnico no puede gestionarlos', async () => {
-    const r = await admin('POST', '/api/mecanicos', { nombre: 'Laura', apellido: 'Nueva' });
-    assert.equal(r.status, 201, JSON.stringify(r.json));
-    assert.equal(r.json.activo, true);
-    assert.equal(r.json.usuario, null);
-    estado.idMecanico = r.json.id_mecanico;
-
-    assert.equal((await admin('POST', '/api/mecanicos', { nombre: '', apellido: 'X' })).status, 400);
-    assert.equal((await estado.tecnicoAlDia('GET', '/api/mecanicos')).status, 403);
-  });
-
-  test('se enlaza un usuario con su mecánico y nadie más puede ser ese mecánico', async () => {
-    const r = await admin('PATCH', `/api/usuarios/${estado.idTecnico}`, { id_mecanico: estado.idMecanico });
-    assert.equal(r.status, 200, JSON.stringify(r.json));
-    assert.equal(r.json.id_mecanico, estado.idMecanico);
-
-    // La sesión del técnico ya lo sabe (el front lo usa para preseleccionarlo)
-    assert.equal((await estado.tecnicoAlDia('GET', '/api/auth/yo')).json.id_mecanico, estado.idMecanico);
-
-    const adminId = (await admin('GET', '/api/auth/yo')).json.id_usuario;
-    const otro = await admin('PATCH', `/api/usuarios/${adminId}`, { id_mecanico: estado.idMecanico });
-    assert.equal(otro.status, 400);
-    assert.match(otro.json.errores.join(' '), /ya está enlazado/);
-
-    const lista = await admin('GET', '/api/mecanicos');
-    assert.equal(lista.json.find(m => m.id_mecanico === estado.idMecanico).usuario, 'mecanico1');
-  });
-
-  test('un mecánico retirado no recibe órdenes nuevas', async () => {
-    const r = await admin('PATCH', `/api/mecanicos/${estado.idMecanico}`, { activo: false });
-    assert.equal(r.status, 200);
-    assert.equal(r.json.activo, false);
-
-    const datos = await estado.tecnicoAlDia('GET', '/api/datos');
-    const orden = await estado.tecnicoAlDia('POST', '/api/ordenes', {
-      bicicleta: { id_bicicleta: 'TEST-002', marca: 'Specialized' },
-      id_cliente: datos.json.clientes[0].id_cliente,
-      id_mecanico: estado.idMecanico,
-      fecha_ingreso: new Date().toLocaleDateString('en-CA'),
-      lineas: [{ id_item: 1, cantidad: 1 }]
-    });
-    assert.equal(orden.status, 409);
-    assert.match(orden.json.errores.join(' '), /ya no trabaja/);
-  });
-});
-
 describe('Páginas y protección', () => {
   test('sirve la pantalla de cambio de contraseña y no expone el .env', async () => {
     const r = await E.cliente()('GET', '/cambiar-clave.html');

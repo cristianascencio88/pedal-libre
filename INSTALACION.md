@@ -146,11 +146,8 @@ INSERT INTO items_servicio (id_item, nombre, referencia, descripcion, cantidad_s
 
 (`cantidad_stock` va en `NULL` para la mano de obra.)
 
-Los mecánicos también se pueden agregar después desde el módulo **Usuarios** → *Nuevo mecánico*.
-
 Luego crea los usuarios técnicos desde el módulo **Usuarios**. Su contraseña inicial es temporal:
-cada técnico la cambia en su primer login. Si el técnico también repara, enlázalo con su mecánico
-(columna *Es el mecánico*): así el registro lo deja elegido.
+cada técnico la cambia en su primer login.
 
 ## 7. Uso diario
 

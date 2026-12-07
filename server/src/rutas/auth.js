@@ -20,7 +20,7 @@ router.post('/login', async (req, res) => {
   if (!usuario || !clave) throw new seg.ErrorApi(400, 'Escribe tu usuario y tu contraseña.');
 
   const { recordset } = await consultar(
-    'SELECT id_usuario, usuario, nombre, rol, clave_hash, activo, debe_cambiar_clave, id_mecanico FROM usuarios WHERE usuario = @usuario',
+    'SELECT id_usuario, usuario, nombre, rol, clave_hash, activo, debe_cambiar_clave FROM usuarios WHERE usuario = @usuario',
     { usuario: [sql.VarChar(30), usuario.slice(0, 30)] }
   );
   const encontrado = recordset[0];

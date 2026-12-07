@@ -198,9 +198,6 @@ pre { background: var(--barra); color: #e7e9ec; padding: 14px; border-radius: 8p
 .grid-usuarios { display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
 select.mini { margin: 0; padding: 4px 8px; width: auto; font-size: 13px; }
 tr.inactivo td { color: var(--suave); }
-/* Las tablas de usuarios y mecánicos se desplazan si no caben; los botones van uno bajo otro */
-.grid-usuarios > .tarjeta { overflow-x: auto; }
-.grid-usuarios .tabla td.num .btn.enlace { display: block; margin: 2px 0 2px auto; white-space: nowrap; }
 .insignia:not(.diagnostico):not(.reparacion):not(.entregada) { background: #eceae6; color: var(--suave); }
 .tabla .btn.enlace { margin-left: 10px; font-size: 13px; }
 .clave-temporal { position: relative; background: var(--diag-fondo); color: var(--diag-texto); border: 1px solid #f0d58a; padding-right: 48px; }

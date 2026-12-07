@@ -46,8 +46,7 @@ const Reportes = (() => {
         ordenes: entregadas.length,
         total: entregadas.reduce((suma, o) => suma + totalOrden(o.id_orden), 0)
       };
-    }).filter(f => f.mecanico.activo || f.ordenes > 0) // los retirados solo si entregaron ese mes
-      .sort((a, b) => b.total - a.total);
+    }).sort((a, b) => b.total - a.total);
 
     const mayor = Math.max(1, ...filas.map(f => f.total));
     const totalMes = filas.reduce((suma, f) => suma + f.total, 0);

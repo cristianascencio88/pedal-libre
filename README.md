@@ -87,12 +87,9 @@ npm run crear-usuario -- admin administrador "Administrador"
 | `PATCH /api/ordenes/:id/aprobar` | administrador | En diagnóstico → En reparación |
 | `PATCH /api/ordenes/:id/entregar` | administrador | En reparación → Entregada |
 | `GET /api/usuarios` | administrador | Lista de usuarios |
-| `POST /api/usuarios` | administrador | `{ usuario, nombre, rol, clave, id_mecanico? }` |
-| `PATCH /api/usuarios/:id` | administrador | `{ nombre?, rol?, activo?, clave?, id_mecanico? }` |
+| `POST /api/usuarios` | administrador | `{ usuario, nombre, rol, clave }` |
+| `PATCH /api/usuarios/:id` | administrador | `{ nombre?, rol?, activo?, clave? }` |
 | `POST /api/usuarios/:id/restablecer-clave` | administrador | Genera una contraseña temporal → `{ usuario, clave_temporal }` |
-| `GET /api/mecanicos` | administrador | Mecánicos con su usuario enlazado y cuántas órdenes tienen |
-| `POST /api/mecanicos` | administrador | `{ nombre, apellido }` |
-| `PATCH /api/mecanicos/:id` | administrador | `{ nombre?, apellido?, activo? }`: un mecánico se retira, no se borra |
 | `POST /api/auth/cambiar-clave` | cualquiera | `{ clave_actual, clave_nueva }`: cambia la propia |
 | `GET /api/salud` | — | Comprueba API y base de datos |
 

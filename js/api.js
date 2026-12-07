@@ -51,7 +51,7 @@ const Api = (() => {
     login: (usuario, clave) => pedir('POST', '/auth/login', { usuario, clave }),
     // POST /api/auth/logout
     logout: () => pedir('POST', '/auth/logout'),
-    // GET /api/auth/yo  → { usuario, nombre, rol, id_mecanico, modulos, debe_cambiar_clave }
+    // GET /api/auth/yo  → { usuario, nombre, rol, modulos, debe_cambiar_clave }
     yo: () => pedir('GET', '/auth/yo'),
     // POST /api/auth/cambiar-clave (la propia contraseña)
     cambiarClave: (clave_actual, clave_nueva) => pedir('POST', '/auth/cambiar-clave', { clave_actual, clave_nueva }),
@@ -75,12 +75,6 @@ const Api = (() => {
     crearUsuario: datos => pedir('POST', '/usuarios', datos),
     actualizarUsuario: (id, cambios) => pedir('PATCH', `/usuarios/${id}`, cambios),
     // POST /api/usuarios/:id/restablecer-clave → { usuario, clave_temporal }
-    restablecerClave: id => pedir('POST', `/usuarios/${id}/restablecer-clave`),
-
-    // ----- Mecánicos (solo administrador) -----
-    listarMecanicos: () => pedir('GET', '/mecanicos'),
-    crearMecanico: datos => pedir('POST', '/mecanicos', datos),
-    // { nombre?, apellido?, activo? }: un mecánico no se borra, se desactiva
-    actualizarMecanico: (id, cambios) => pedir('PATCH', `/mecanicos/${id}`, cambios)
+    restablecerClave: id => pedir('POST', `/usuarios/${id}/restablecer-clave`)
   };
 })();

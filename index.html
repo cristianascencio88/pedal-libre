@@ -208,7 +208,7 @@ WHERE o.fecha_aprobacion IS NULL
     <section id="usuarios" class="vista" hidden>
       <div class="vista-titulo">
         <h1>Usuarios</h1>
-        <p>Quién entra al sistema y qué puede hacer, y quiénes reparan en el taller. El técnico solo registra órdenes.</p>
+        <p>Quién entra al sistema y qué puede hacer. El técnico solo registra órdenes.</p>
       </div>
 
       <!-- Contraseña temporal recién generada: se muestra una sola vez -->
@@ -226,14 +226,14 @@ WHERE o.fecha_aprobacion IS NULL
         <article class="tarjeta">
           <h2>Usuarios del sistema</h2>
           <table class="tabla">
-            <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Es el mecánico</th><th>Contraseña</th><th>Último acceso</th><th>Estado</th><th></th></tr></thead>
+            <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Contraseña</th><th>Último acceso</th><th>Estado</th><th></th></tr></thead>
             <tbody id="u-lista"></tbody>
           </table>
         </article>
 
         <div>
         <form id="form-mecanicos" class="tarjeta" novalidate>
-          <h2>Contraseñas de los técnicos</h2>
+          <h2>Contraseñas de los mecánicos</h2>
           <p class="ayuda">Si un técnico olvidó su contraseña, genera una temporal. La anterior deja de servir de inmediato.</p>
           <label>Técnico
             <select id="m-tecnico"></select>
@@ -256,9 +256,6 @@ WHERE o.fecha_aprobacion IS NULL
               <option value="administrador">Administrador · todos los módulos</option>
             </select>
           </label>
-          <label>Es el mecánico (opcional)
-            <select id="u-mecanico"></select>
-          </label>
           <label>Contraseña inicial <input id="u-clave" type="password" autocomplete="new-password" placeholder="Mínimo 8, con letras y números"></label>
           <p class="ayuda">Es temporal: la persona deberá cambiarla en su primer login.</p>
           <div class="acciones">
@@ -266,30 +263,6 @@ WHERE o.fecha_aprobacion IS NULL
           </div>
         </form>
         </div>
-      </div>
-
-      <!-- Mecánicos: quiénes reparan. No es lo mismo que los usuarios: un aprendiz
-           puede reparar sin entrar al sistema, y la dueña entra sin reparar. -->
-      <div class="grid-usuarios">
-        <article class="tarjeta">
-          <h2>Mecánicos del taller</h2>
-          <table class="tabla">
-            <thead><tr><th>Mecánico</th><th>Usuario enlazado</th><th class="num">Órdenes</th><th>Estado</th><th></th></tr></thead>
-            <tbody id="m-lista"></tbody>
-          </table>
-          <p class="ayuda">Un mecánico no se borra: se desactiva. Sus órdenes anteriores lo conservan.</p>
-        </article>
-
-        <form id="form-mecanico" class="tarjeta" novalidate>
-          <h2>Nuevo mecánico</h2>
-          <div id="mn-errores" class="alerta error" role="alert" hidden></div>
-          <label>Nombre <input id="mn-nombre" autocomplete="off" maxlength="50"></label>
-          <label>Apellido <input id="mn-apellido" autocomplete="off" maxlength="50"></label>
-          <p class="ayuda">Si también usará el sistema, créale un usuario y enlázalo en la tabla de arriba.</p>
-          <div class="acciones">
-            <button type="submit" id="mn-crear" class="btn primario">Agregar mecánico</button>
-          </div>
-        </form>
       </div>
     </section>
 
