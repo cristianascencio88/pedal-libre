@@ -10,6 +10,7 @@ const Usuarios = (() => {
 
   function iniciar() {
     $('form-usuario').addEventListener('submit', crear);
+    $('form-taller').addEventListener('submit', guardarTaller);
     $('form-mecanicos').addEventListener('submit', e => {
       e.preventDefault();
       const id = Number($('m-tecnico').value);
@@ -33,6 +34,7 @@ const Usuarios = (() => {
   }
 
   async function mostrar() {
+    pintarTaller();
     try {
       usuarios = await Api.listarUsuarios();
       pintar();
@@ -148,6 +150,33 @@ const Usuarios = (() => {
       $('form-usuario').reset();
       avisar(`Usuario ${datos.usuario} creado. Deberá cambiar la contraseña al entrar.`);
       mostrar();
+    } catch (error) {
+      caja.innerHTML = `<ul>${(error.errores || [error.message]).map(m => `<li>${esc(m)}</li>`).join('')}</ul>`;
+      caja.hidden = false;
+    } finally {
+      boton.disabled = false;
+    }
+  }
+
+  // ----- Datos del taller (nombre y ciudad; el id solo se muestra) -----
+  function pintarTaller() {
+    if (!taller) return;
+    $('t-nombre').value = taller.nombre;
+    $('t-ciudad').value = taller.ciudad || '';
+    $('t-id').value = taller.id_taller;
+  }
+
+  async function guardarTaller(e) {
+    e.preventDefault();
+    const caja = $('t-errores');
+    caja.hidden = true;
+    const boton = $('t-guardar');
+    boton.disabled = true;
+    try {
+      // Va a la variable global: la factura usa el nombre nuevo sin recargar
+      taller = await Api.actualizarTaller({ nombre: $('t-nombre').value, ciudad: $('t-ciudad').value });
+      pintarTaller();
+      avisar('Datos del taller guardados.');
     } catch (error) {
       caja.innerHTML = `<ul>${(error.errores || [error.message]).map(m => `<li>${esc(m)}</li>`).join('')}</ul>`;
       caja.hidden = false;

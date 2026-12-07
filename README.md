@@ -91,6 +91,8 @@ npm run crear-usuario -- admin administrador "Administrador"
 | `POST /api/auth/login` | — | `{ usuario, clave }` → abre sesión (cookie httpOnly) |
 | `POST /api/auth/logout` | — | Cierra la sesión |
 | `GET /api/auth/yo` | cualquiera | Usuario actual y sus módulos |
+| `GET /api/taller` | cualquiera | Identidad del taller → `{ id_taller, nombre, ciudad }` |
+| `PATCH /api/taller` | administrador | `{ nombre?, ciudad? }`: el `id_taller` no se puede cambiar |
 | `GET /api/datos` | cualquiera | Tablas para el front (recortadas para el mecánico) |
 | `POST /api/ordenes` | cualquiera | Registra cliente/bici si hacen falta, la orden y su detalle |
 | `PATCH /api/ordenes/:id/aprobar` | administrador | En diagnóstico → En reparación |
@@ -111,6 +113,13 @@ Reglas que respeta la API:
 - El stock lo descuenta el trigger `trg_detalle_stock`; la API solo verifica antes que alcance.
 - Todo el registro de una orden va en una transacción: si algo falla, no queda nada a medias.
 - Las llaves no son IDENTITY: la API calcula el siguiente id con bloqueo para evitar choques.
+
+## Identidad del taller
+
+Cada instalación tiene un id propio (GUID) en la tabla `taller`, de una sola fila, que
+nunca cambia: sirve para distinguir los datos de cada taller en un futuro warehouse.
+Nombre y ciudad los edita el administrador en **Usuarios → Datos del taller**, y el
+nombre sale en la factura. El porqué de cada decisión: [docs/decisiones.md](docs/decisiones.md).
 
 ## Pruebas
 

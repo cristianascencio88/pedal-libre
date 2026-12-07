@@ -339,6 +339,18 @@ Lavado;MO-03;Lavado y lubricado;Mano de Obra;35000;</code></pre>
         </article>
 
         <div>
+        <form id="form-taller" class="tarjeta" novalidate>
+          <h2>Datos del taller</h2>
+          <div id="t-errores" class="alerta error" role="alert" hidden></div>
+          <label>Nombre <input id="t-nombre" maxlength="100" autocomplete="off" placeholder="Sale en la cabecera de la factura"></label>
+          <label>Ciudad <input id="t-ciudad" maxlength="60" autocomplete="off" placeholder="Opcional"></label>
+          <label>Id del taller <input id="t-id" readonly></label>
+          <p class="ayuda">El id identifica a este taller frente a los demás y no se puede cambiar.</p>
+          <div class="acciones">
+            <button type="submit" id="t-guardar" class="btn primario">Guardar datos del taller</button>
+          </div>
+        </form>
+
         <form id="form-mecanicos" class="tarjeta" novalidate>
           <h2>Contraseñas de los mecánicos</h2>
           <p class="ayuda">Si un mecánico olvidó su contraseña, genera una temporal. La anterior deja de servir de inmediato.</p>

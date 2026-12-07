@@ -121,8 +121,8 @@ const Facturas = (() => {
     caja.innerHTML = `
       <div class="factura-cabecera">
         <div>
-          <p class="factura-taller">Pedal Libre</p>
-          <p class="suave">Taller de bicicletas</p>
+          <p class="factura-taller">${esc(taller?.nombre || 'Pedal Libre')}</p>
+          <p class="suave">Taller de bicicletas${taller?.ciudad ? ` · ${esc(taller.ciudad)}` : ''}</p>
         </div>
         <div class="derecha">
           <h2>${titulo}</h2>
