@@ -137,7 +137,8 @@ const Facturas = (() => {
         <div><dt>Correo</dt><dd>${esc(cliente && cliente.correo ? cliente.correo : '—')}</dd></div>
         <div><dt>Bicicleta</dt><dd>${esc([bici.marca, bici.modelo, bici.color].filter(Boolean).join(' · ') || '—')}
           <span class="ref">Serial ${esc(bici.id_bicicleta)}</span></dd></div>
-        <div><dt>Mecánico</dt><dd>${esc(nombreCompleto(mecanico))}</dd></div>
+        <div><dt>Mecánico</dt><dd>${esc(nombreCompleto(mecanico))}
+          ${orden.registrada_por_nombre ? `<span class="ref">Registró: ${esc(orden.registrada_por_nombre)}</span>` : ''}</dd></div>
         <div><dt>Fechas</dt><dd>Ingreso: ${fechaCorta(orden.fecha_ingreso)}<br>
           Aprobación: ${fechaCorta(orden.fecha_aprobacion)}<br>
           Entrega: ${fechaCorta(orden.fecha_entrega)}</dd></div>

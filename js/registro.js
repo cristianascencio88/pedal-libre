@@ -49,12 +49,13 @@ const Registro = (() => {
     if (lista.value !== valor) lista.value = '';
   }
 
+  // Solo los mecánicos activos. Si quien inició sesión es mecánico, queda elegido.
   function llenarMecanicos() {
     const lista = $('r-mecanico');
-    const valor = lista.value;
+    const valor = lista.value || String(sesion.id_mecanico ?? '');
     lista.innerHTML =
       '<option value="">Elige un mecánico…</option>' +
-      db.mecanicos.slice().sort(ordenarPorNombre).map(m =>
+      db.mecanicos.filter(m => m.activo).sort(ordenarPorNombre).map(m =>
         `<option value="${m.id_mecanico}">${esc(nombreCompleto(m))}</option>`
       ).join('');
     lista.value = valor;

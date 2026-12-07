@@ -6,7 +6,7 @@ const ESTADOS = ['En diagnóstico', 'En reparación', 'Entregada'];
 // Se vuelve a pedir después de cada cambio.
 let db = null;
 
-// Usuario que inició sesión: { usuario, nombre, rol, modulos }
+// Usuario que inició sesión: { usuario, nombre, rol, id_mecanico, modulos }
 let sesion = null;
 
 function puede(modulo) {
