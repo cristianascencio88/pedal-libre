@@ -1,4 +1,4 @@
-// POST  /api/ordenes                (técnico y administrador)
+// POST  /api/ordenes                (mecánico y administrador)
 // PATCH /api/ordenes/:id/aprobar    (administrador)
 // PATCH /api/ordenes/:id/entregar   (administrador)
 const express = require('express');

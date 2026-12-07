@@ -32,7 +32,7 @@ router.post('/', async (req, res) => {
   const errores = [];
   if (!/^[a-z0-9._-]{3,30}$/.test(usuario)) errores.push('El usuario debe tener de 3 a 30 letras minúsculas, números, punto, guion o guion bajo.');
   if (!nombre || nombre.length > 100) errores.push('Escribe el nombre de la persona (máximo 100 caracteres).');
-  if (!ROLES.includes(rol)) errores.push('El rol debe ser técnico o administrador.');
+  if (!ROLES.includes(rol)) errores.push('El rol debe ser mecánico o administrador.');
   const errorClave = validarClaveNueva(clave);
   if (errorClave) errores.push(errorClave);
   if (errores.length) throw new ErrorApi(400, errores);
@@ -74,7 +74,7 @@ router.patch('/:id', async (req, res) => {
     parametros.nombre = [sql.VarChar(100), nombre];
   }
   if (cuerpo.rol !== undefined) {
-    if (!ROLES.includes(cuerpo.rol)) errores.push('El rol debe ser técnico o administrador.');
+    if (!ROLES.includes(cuerpo.rol)) errores.push('El rol debe ser mecánico o administrador.');
     if (esUnoMismo && cuerpo.rol !== 'administrador') errores.push('No puedes quitarte el rol de administrador a ti mismo.');
     cambios.push('rol = @rol');
     parametros.rol = [sql.VarChar(15), cuerpo.rol];

@@ -121,7 +121,7 @@ Cada instalación nueva genera una contraseña distinta; volver a desplegar sobr
 ## 6. Cargar los datos iniciales
 
 Como la base arranca vacía, antes de registrar órdenes hay que cargar **mecánicos** y **repuestos/servicios**.
-Se hace desde la app, entrando como **administrador** (estos módulos no los ve el técnico):
+Se hace desde la app, entrando como **administrador** (estos módulos no los ve el mecánico):
 
 1. **Mecánicos** → escribe nombre y apellido → *Agregar mecánico*.
 2. **Ítems de servicio** → agrégalos uno a uno, o súbelos todos desde un **CSV**:
@@ -141,8 +141,8 @@ Mano de obra general;MO-01;Revisión y montaje;Mano de Obra;25000;
 
 Un mecánico o un ítem que ya aparece en órdenes no se puede eliminar (las facturas lo necesitan).
 
-Luego crea los usuarios técnicos desde el módulo **Usuarios**. Su contraseña inicial es temporal:
-cada técnico la cambia en su primer login.
+Luego crea los usuarios mecánicos desde el módulo **Usuarios**. Su contraseña inicial es temporal:
+cada mecánico la cambia en su primer login.
 
 ## 7. Uso diario
 

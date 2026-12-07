@@ -57,7 +57,7 @@ const Api = (() => {
     cambiarClave: (clave_actual, clave_nueva) => pedir('POST', '/auth/cambiar-clave', { clave_actual, clave_nueva }),
 
     // ----- Taller -----
-    // GET /api/datos (el técnico recibe solo catálogos y órdenes abiertas)
+    // GET /api/datos (el mecánico recibe solo catálogos y órdenes abiertas)
     obtenerTodo: () => pedir('GET', '/datos'),
 
     // POST /api/ordenes → { id_orden, total }

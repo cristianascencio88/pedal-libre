@@ -1,6 +1,6 @@
 // GET /api/datos
 // Devuelve las tablas con la misma forma que usa el front.
-// El técnico solo recibe lo que necesita el registro de órdenes:
+// El mecánico solo recibe lo que necesita el registro de órdenes:
 // catálogos y las órdenes abiertas (sin precios cobrados ni historial).
 const express = require('express');
 const { consultar } = require('../db');
